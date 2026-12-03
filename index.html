@@ -122,6 +122,12 @@ details.mas>summary::before{content:"▸";transition:transform .15s;} details.ma
 .a11y-pop{position:absolute;right:2rem;top:4.2rem;z-index:1200;width:300px;}
 dialog{border:none;border-radius:20px;padding:0;max-width:520px;width:calc(100% - 2rem);box-shadow:0 20px 60px rgba(0,0,0,.25);color:var(--cc-texto);}
 dialog::backdrop{background:rgba(31,42,46,.45);}
+.tachado{text-decoration:line-through;}
+.etiqueta{display:inline-block;font-size:.78rem;font-weight:700;border-radius:999px;padding:.1rem .55rem;background:var(--cc-apartado-suave);color:var(--cc-apartado);}
+.etiqueta.anulada{background:var(--cc-egreso-suave);color:var(--cc-egreso);}
+.denom{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:.5rem;}
+.denom label{font-size:.9rem;font-weight:700;}
+@media print{body:not(.imprimiendo) .sidenav,body:not(.imprimiendo) .topbar,body:not(.imprimiendo) .bottomnav,body:not(.imprimiendo) .fab,body:not(.imprimiendo) #toasts,body:not(.imprimiendo) #f-rep .btn,body:not(.imprimiendo) .no-print{display:none!important;} body:not(.imprimiendo) .layout{display:block!important;}}
 @media print{body.imprimiendo *{visibility:hidden;} body.imprimiendo #boleta,body.imprimiendo #boleta *{visibility:visible;} body.imprimiendo #boleta{position:absolute;inset:0 auto auto 0;margin:0;box-shadow:none;} body.imprimiendo .no-print{display:none!important;}}
 dialog dt{font-size:.85rem;color:var(--cc-texto-2);text-transform:uppercase;letter-spacing:.05em;margin-top:.8rem;}
 dialog dd{margin:0;font-size:1rem;}
@@ -256,7 +262,7 @@ body.alto-contraste .burbuja.yo{background:#FFD54F;color:#000;}
       <div class="card-cc" data-avanzado>
         <details class="mas"><summary><span>Ver los movimientos de hoy (<span id="n-movs"></span>)</span></summary>
           <div class="table-responsive mt-3"><table class="table align-middle"><caption class="visually-hidden">Movimientos de hoy</caption>
-          <thead><tr><th scope="col">Hora</th><th scope="col">Qué</th><th scope="col">Cómo</th><th scope="col" class="text-end">Monto</th></tr></thead><tbody id="ultimos"></tbody></table></div>
+          <thead><tr><th scope="col">Hora</th><th scope="col">Qué</th><th scope="col">Cómo</th><th scope="col" class="text-end">Monto</th><th scope="col"><span class="visually-hidden">Acciones</span></th></tr></thead><tbody id="ultimos"></tbody></table></div>
         </details>
       </div>
     </section>
@@ -265,6 +271,7 @@ body.alto-contraste .burbuja.yo{background:#FFD54F;color:#000;}
     <section id="s-venta" class="screen" aria-labelledby="t-venta">
       <div class="card-cc mx-auto" style="max-width:640px">
         <nav class="seg mb-3" aria-label="Tipo de registro" data-sw></nav>
+        <p class="aviso-cerrado ayuda fw-bold apartado mb-3" data-cerrado hidden>🔒 La caja de hoy ya se cerró. Lo que registres quedará marcado como «registrado después del cierre».</p>
         <p class="eyebrow ingreso">Nueva venta</p>
         <h1 id="t-venta" class="h3 mb-3">¿Cuánto se vendió?</h1>
         <form id="f-venta" novalidate>
@@ -287,6 +294,7 @@ body.alto-contraste .burbuja.yo{background:#FFD54F;color:#000;}
     <section id="s-gasto" class="screen" aria-labelledby="t-gasto">
       <div class="card-cc mx-auto" style="max-width:640px">
         <nav class="seg mb-3" aria-label="Tipo de registro" data-sw></nav>
+        <p class="aviso-cerrado ayuda fw-bold apartado mb-3" data-cerrado hidden>🔒 La caja de hoy ya se cerró. Lo que registres quedará marcado como «registrado después del cierre».</p>
         <p class="eyebrow egreso">Nuevo gasto</p>
         <h1 id="t-gasto" class="h3 mb-3">¿Cuánto se gastó?</h1>
         <form id="f-gasto" novalidate>
@@ -310,6 +318,7 @@ body.alto-contraste .burbuja.yo{background:#FFD54F;color:#000;}
     <section id="s-delivery" class="screen" aria-labelledby="t-delivery">
       <div class="card-cc mx-auto" style="max-width:640px">
         <nav class="seg mb-3" aria-label="Tipo de registro" data-sw></nav>
+        <p class="aviso-cerrado ayuda fw-bold apartado mb-3" data-cerrado hidden>🔒 La caja de hoy ya se cerró. Lo que registres quedará marcado como «registrado después del cierre».</p>
         <p class="eyebrow delivery">Pedido de app de reparto</p>
         <h1 id="t-delivery" class="h3 mb-3">¿De qué app llegó?</h1>
         <form id="f-delivery" novalidate>
@@ -332,10 +341,12 @@ body.alto-contraste .burbuja.yo{background:#FFD54F;color:#000;}
       <div class="card-cc mx-auto" style="max-width:720px">
         <p class="eyebrow">Cierre del día</p>
         <h1 id="t-caja" class="h3 mb-1">Cuadrar la caja</h1>
-        <p class="ayuda mb-3">Escribe lo que contaste. El sistema lo compara con lo registrado.</p>
+        <p class="ayuda mb-3">Cuenta lo que hay en caja y en cada app, y escríbelo. El sistema lo compara con lo registrado.</p>
+        <div id="caja-cerrada"></div>
         <div id="cuadre-lista"></div>
         <div id="cuadre-res" class="mt-3" aria-live="polite"></div>
-        <div class="d-flex gap-2 mt-4"><button class="btn btn-cc px-4 flex-fill" id="cerrar-dia">Cerrar el día</button><a href="#inicio" class="btn btn-suave px-4">Volver</a></div>
+        <p id="caja-err" class="egreso fw-bold mt-2 mb-0" role="alert" hidden></p>
+        <div class="d-flex gap-2 mt-4" id="caja-botones"><button class="btn btn-cc px-4 flex-fill" id="cerrar-dia">Cerrar el día</button><a href="#inicio" class="btn btn-suave px-4">Volver</a></div>
       </div>
     </section>
 
@@ -403,11 +414,13 @@ body.alto-contraste .burbuja.yo{background:#FFD54F;color:#000;}
       <form id="f-rep" class="card-cc mb-3 row g-2 align-items-end mx-0">
         <div class="col-6 col-md-3"><label for="r-ini" class="form-label">Desde</label><input id="r-ini" type="date" class="form-control"></div>
         <div class="col-6 col-md-3"><label for="r-fin" class="form-label">Hasta</label><input id="r-fin" type="date" class="form-control"></div>
-        <div class="col-6 col-md-3"><label for="r-tipo" class="form-label">Mostrar</label><select id="r-tipo" class="form-select"><option value="">Todo</option><option value="ingreso">Solo ventas</option><option value="egreso">Solo gastos</option></select></div>
-        <div class="col-6 col-md-3"><button class="btn btn-cc w-100">Ver reporte</button></div>
+        <div class="col-6 col-md-3"><label for="r-tipo" class="form-label">Mostrar</label><select id="r-tipo" class="form-select"><option value="">Todo</option><option value="ingreso">Solo ventas</option><option value="egreso">Solo gastos</option><option value="anulado">Anulados (registro)</option></select></div>
+        <div class="col-6 col-md-3"><label for="r-buscar" class="form-label">Buscar</label><input id="r-buscar" type="search" class="form-control" placeholder="Boleta, pedido o qué"></div>
+        <div class="col-12 d-flex flex-wrap gap-2 mt-3"><button class="btn btn-cc px-4" type="submit">Ver reporte</button><button class="btn btn-suave px-4" type="button" id="rep-imprimir">🖨 Imprimir reporte</button></div>
       </form>
       <div class="row g-3 mb-3" id="rep-kpis"></div>
-      <div class="card-cc"><div class="table-responsive"><table class="table"><thead><tr><th scope="col">Fecha</th><th scope="col">Qué</th><th scope="col">Cómo</th><th scope="col" class="text-end">Monto</th></tr></thead><tbody id="rep-body"></tbody></table></div></div>
+      <div class="card-cc"><div class="table-responsive"><table class="table align-middle"><caption class="visually-hidden">Movimientos del reporte</caption><thead><tr><th scope="col">Fecha</th><th scope="col">Qué</th><th scope="col">Cómo</th><th scope="col" class="text-end">Monto</th></tr></thead><tbody id="rep-body"></tbody></table></div>
+        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mt-2 no-print"><p class="ayuda mb-0" id="rep-cuenta" aria-live="polite"></p><button class="btn btn-suave" type="button" id="rep-mas" hidden>Ver 15 más</button></div></div>
     </section>
     </main>
   </div>
@@ -443,14 +456,30 @@ body.alto-contraste .burbuja.yo{background:#FFD54F;color:#000;}
   </div>
 </dialog>
 
+<dialog id="anular" aria-labelledby="an-t">
+  <form class="p-4" id="f-anular" novalidate>
+    <p class="eyebrow egreso mb-1">Anular movimiento</p>
+    <h2 id="an-t" class="h5 mb-1"></h2>
+    <p class="ayuda mb-3" id="an-det"></p>
+    <label for="an-motivo" class="form-label">¿Por qué lo anulas? *</label>
+    <select id="an-motivo" class="form-select" aria-describedby="an-err"><option value="">Elige un motivo</option><option>Monto equivocado</option><option>Se registró dos veces</option><option>Medio de pago equivocado</option><option>El cliente devolvió el producto</option><option>El pedido se canceló</option><option>Otro</option></select>
+    <label for="an-nota" class="form-label mt-3">Detalle <span class="ayuda">(obligatorio si eliges «Otro»)</span></label>
+    <input id="an-nota" class="form-control" placeholder="Ej.: era S/ 15,00 y no S/ 150,00" aria-describedby="an-err">
+    <p id="an-err" class="egreso fw-bold mt-2 mb-0" role="alert" hidden></p>
+    <p class="ayuda mt-3">No se borra: deja de contar en la caja, pero queda en el registro de anulaciones con tu nombre, la hora y el motivo. Su boleta conserva el número y se marca como ANULADA.</p>
+    <div class="d-flex flex-wrap gap-2"><button class="btn btn-cc flex-fill" type="submit" style="background:var(--cc-egreso);border-color:var(--cc-egreso)">Anular</button><button class="btn btn-suave flex-fill" type="button" id="an-cerrar">Volver sin anular</button></div>
+  </form>
+</dialog>
+
 <dialog id="boleta" aria-labelledby="bol-t">
   <div class="p-4">
     <div class="text-center"><p class="fw-bold mb-0" style="font-size:1.15rem">Minimarket Nicol</p><p class="ayuda mb-2">Comprobante de demostración</p>
       <h2 id="bol-t" class="h5 mb-0"></h2><p id="bol-num" class="fw-bold mb-0" style="font-size:1.3rem;letter-spacing:.03em"></p></div>
+    <div id="bol-anulada"></div>
     <dl id="bol-dl" class="mb-3"></dl>
     <div id="bol-tot" class="neto"></div>
     <p class="ayuda mt-3 mb-3">Prototipo: este comprobante no es válido ante SUNAT.</p>
-    <div class="d-flex gap-2 no-print"><button class="btn btn-cc flex-fill" id="bol-imprimir">🖨 Imprimir</button><button class="btn btn-suave flex-fill" id="bol-cerrar">Cerrar</button></div>
+    <div class="d-flex flex-wrap gap-2 no-print"><button class="btn btn-cc flex-fill" id="bol-whatsapp">Enviar por WhatsApp</button><button class="btn btn-suave flex-fill" id="bol-imprimir">🖨 Imprimir</button><button class="btn btn-suave flex-fill" id="bol-cerrar">Cerrar</button></div>
   </div>
 </dialog>
 
@@ -480,15 +509,18 @@ const svg=n=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-
 const HOY=new Date(2026,10,6,18,30);
 const COMISION={Rappi:0.20,PedidosYa:0.20,'DiDi Food':0.18,WhatsApp:0};
 const MEDIOS=[['Efectivo','💵'],['Yape','📱'],['Plin','📲'],['Tarjeta','💳']];
-const st={rol:null,movs:[],cierres:[],escala:1,id:1,kpiDias:7};
-function add(m){m.id=st.id++;if(!m.registrado)m.registrado=m.fecha;st.movs.push(m);return m;}
+const st={rol:null,movs:[],cierres:[],escala:1,id:1,kpiDias:7,anulados:[]};
+function add(m){m.id=st.id++;if(!m.registrado)m.registrado=m.fecha;if(cajaCerrada(m.fecha))m.trasCierre=true;st.movs.push(m);return m;}
+const cajaCerrada=f=>st.cierres.some(c=>c.fecha===f);
+const quien=()=>st.rol==='duena'?'Edith':'Cajera';
+const ahora=()=>new Date().toTimeString().slice(0,5);
 let _s=20261106;const rnd=()=>{_s|=0;_s=_s+0x6D2B79F5|0;let t=Math.imul(_s^_s>>>15,1|_s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};
 const hhmm=()=>String(8+Math.floor(rnd()*13)).padStart(2,'0')+':'+String(Math.floor(rnd()*60)).padStart(2,'0');
 const sigDia=f=>{const d=new Date(f+'T12:00');d.setDate(d.getDate()+1);return iso(d);};
 /* Numeración automática: pedidos P-00001… y comprobantes por serie (B001 boleta, F001 factura, NV01 nota de venta) */
 const SERIE={Boleta:'B001',Factura:'F001','Nota de venta':'NV01'};
 function siguiente(serie,campo){let n=0;const pre=serie+'-';
-  for(const m of st.movs){const v=m[campo];if(typeof v==='string'&&v.startsWith(pre)){const k=+v.slice(pre.length);if(k>n)n=k;}}
+  for(const m of [...st.movs,...st.anulados]){const v=m[campo];if(typeof v==='string'&&v.startsWith(pre)){const k=+v.slice(pre.length);if(k>n)n=k;}}
   return pre+String(n+1).padStart(serie==='P'?5:8,'0');}
 function pedido(app,monto,hora,fecha,usuario){const h=fecha||iso(HOY),com=+(monto*COMISION[app]).toFixed(2),num=siguiente('P','pedido');
   const m=add({fecha:h,hora,tipo:'ingreso',concepto:'Pedido '+num,monto,medio:app==='WhatsApp'?'Yape':'App',canal:app,usuario:usuario||'Cajera',pedido:num,comp:siguiente(SERIE.Boleta,'comp'),compTipo:'Boleta'});
@@ -526,7 +558,7 @@ function pintarMenu(id){const sec=SUB[id]||id;
   const M=MENU.filter(m=>puede(m[2]));
   $('#menu').innerHTML=M.map(m=>it(m[0],m[1])).join(''); $('#bottomnav').innerHTML=M.filter(m=>m[0]!=='reportes').map(m=>it(m[0],m[3])).join('').replaceAll('nav-item-cc','');
   document.querySelectorAll('[data-rol]').forEach(e=>e.hidden=!puede(e.dataset.rol));}
-function ir(){let id=(location.hash||'#inicio').slice(1); if(id==='registrar')id='venta';
+function ir(){let id=(location.hash||'#inicio').slice(1); if(id==='registrar')id='venta'; if(id==='anulados'){id='reportes';st.repTipo='anulado';}
   const sec=SUB[id]||id, m=MENU.find(x=>x[0]===sec); if(!m||!puede(m[2])||(id==='gasto'&&!puede('duena')))id='inicio';
   document.querySelectorAll('#app .screen').forEach(s=>s.classList.toggle('activa',s.id==='s-'+id));
   pintarMenu(id); render(id); const h=document.querySelector('#s-'+id+' h1'); if(h){h.tabIndex=-1;h.focus({preventScroll:true});} window.scrollTo(0,0);
@@ -541,12 +573,39 @@ $('#salir').onclick=()=>{st.rol=null;$('#asis-btn').hidden=true;$('#app').hidden
 
 /* ===== Retroalimentación ===== */
 function avisar(t){const d=document.createElement('div');d.className='cc-toast';d.textContent=t;$('#toasts').appendChild(d);setTimeout(()=>d.remove(),4500);}
+/* Aviso con «Deshacer» (10 s). Deshacer no borra: anula y deja constancia en el registro. */
+function avisarDeshacer(t,id){const d=document.createElement('div');d.className='cc-toast d-flex align-items-center gap-3';
+  d.innerHTML='<span class="flex-fill"></span><button type="button" class="btn btn-light btn-sm fw-bold">Deshacer</button>';d.firstChild.textContent=t;
+  d.querySelector('button').onclick=()=>{d.remove();const m=anular(id,'Deshecho al momento de registrar');
+    if(m){avisar(`↩ Se deshizo: ${m.concepto} de ${soles(m.monto)}. Queda en el registro de anulaciones.`);refrescar();}};
+  $('#toasts').appendChild(d);setTimeout(()=>d.remove(),10000);}
+function refrescar(){const s=document.querySelector('#app .screen.activa');if(st.rol&&s)render(s.id.slice(2));}
+/* ===== Anular: nunca se borra; pasa al registro de anulaciones ===== */
+function anular(id,motivo){const m=st.movs.find(x=>x.id===id);if(!m)return null;
+  const info={por:quien(),fecha:iso(HOY),hora:ahora(),motivo};
+  st.movs.filter(x=>x===m||(m.pedido&&x.auto&&x.ref===m.pedido)).forEach(x=>{st.movs.splice(st.movs.indexOf(x),1);st.anulados.push({...x,anulado:info});});
+  return m;}
+let anulando=null,anularOrigen=null;
+document.addEventListener('click',e=>{const b=e.target.closest('[data-anular]');if(!b||st.rol!=='duena')return;const m=st.movs.find(x=>x.id===+b.dataset.anular);if(!m)return;
+  if(cajaCerrada(m.fecha)){avisar('🔒 La caja de ese día ya se cerró: ya no se puede anular.');return;}
+  anulando=m.id;anularOrigen=b;$('#f-anular').reset();$('#an-err').hidden=true;['#an-motivo','#an-nota'].forEach(s=>$(s).removeAttribute('aria-invalid'));
+  $('#an-t').textContent=`${m.concepto} · ${soles(m.monto)}`;
+  $('#an-det').textContent=`${ddmm(m.fecha)} a las ${m.hora} · ${m.medio}${m.comp?' · '+(m.compTipo||'Boleta')+' '+m.comp:''} · registró ${m.usuario}`;
+  $('#anular').showModal();$('#an-motivo').focus();});
+$('#an-cerrar').onclick=()=>$('#anular').close();
+$('#anular').addEventListener('close',()=>{anulando=null;if(anularOrigen&&anularOrigen.isConnected)anularOrigen.focus();});
+$('#f-anular').addEventListener('submit',e=>{e.preventDefault();const mo=$('#an-motivo').value,nota=$('#an-nota').value.trim();
+  const err=!mo?['#an-motivo','Elige por qué lo anulas.']:mo==='Otro'&&!nota?['#an-nota','Escribe el detalle del motivo.']:null;
+  ['#an-motivo','#an-nota'].forEach(s=>$(s).setAttribute('aria-invalid',!!err&&err[0]===s));
+  if(err){$('#an-err').hidden=false;$('#an-err').textContent='⚠ '+err[1];$(err[0]).focus();return;}
+  const m=anular(anulando,nota?mo+': '+nota:mo);anularOrigen=null;$('#anular').close();
+  if(m){avisar(`↩ Anulado: ${m.concepto} de ${soles(m.monto)}. Quedó en el registro de anulaciones.`);refrescar();$('#t-inicio')?.focus();}});
 function hablar(t){if(!('speechSynthesis' in window)){avisar('Tu navegador no permite lectura en voz alta.');return;}speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='es-PE';u.rate=.95;speechSynthesis.speak(u);}
 const enSoles=n=>{const s=Math.floor(Math.abs(n)),c=Math.round((Math.abs(n)-s)*100);return s+' soles'+(c?' con '+c+' céntimos':'');};
 function leerHoy(){const h=delDia(iso(HOY)),i=suma(h,'ingreso'),e=suma(h,'egreso');hablar('Hoy entraron '+enSoles(i)+'. Salieron '+enSoles(e)+'. La ganancia de hoy es '+enSoles(i-e)+'.');}
 
 function switcher(id){document.querySelectorAll('[data-sw]').forEach(n=>{n.innerHTML=[['venta','Venta','todos'],['gasto','Gasto','duena'],['delivery','Pedido de app','todos']].filter(x=>puede(x[2])).map(([h,t])=>`<a href="#${h}" class="btn ${h===id?'btn-cc':''}" style="${h===id?'':'color:var(--cc-texto-2)'};border:none;min-height:40px" ${h===id?'aria-current="page"':''}>${t}</a>`).join('');});}
-function render(id){switcher(id);({inicio:rInicio,venta:rVenta,gasto:()=>{$('#g-fecha').value=iso(HOY);},delivery:rDelivery,caja:rCaja,indicadores:rKpi,reportes:rReportes,alcanza:rAlcanza})[id]?.();}
+function render(id){switcher(id);document.querySelectorAll('[data-cerrado]').forEach(n=>n.hidden=!cajaCerrada(iso(HOY)));({inicio:rInicio,venta:rVenta,gasto:()=>{$('#g-fecha').value=iso(HOY);},delivery:rDelivery,caja:rCaja,indicadores:rKpi,reportes:rReportes,alcanza:rAlcanza})[id]?.();}
 
 /* ===== Inicio: lo esencial primero ===== */
 function rInicio(){const hoy=delDia(iso(HOY)),ing=suma(hoy,'ingreso'),egr=suma(hoy,'egreso');
@@ -557,11 +616,15 @@ function rInicio(){const hoy=delDia(iso(HOY)),ing=suma(hoy,'ingreso'),egr=suma(h
   const A=[];
   A.push(cerrado?{c:'ico-in',i:'✓',t:'La caja de hoy ya está cerrada.',l:null}:{c:'ico-pri',i:'⏱',t:'Aún no cierras la caja de hoy.',l:['#caja','Cerrar caja']});
   if(st.rol==='duena'){const F=proyeccion().R.filter(p=>p.est==='falta');if(F.length)A.unshift({c:'ico-out',i:'⚠',t:`Para «${F[0].n}» del ${ddmm(F[0].f).slice(0,5)} te faltarían <b>${soles(F[0].falta)}</b>. Necesitas juntar ${soles(F[0].diario)} más al día.`,l:['#alcanza','Ver mis pagos']});}
+  if(st.rol==='duena'){const An=st.anulados.filter(a=>a.anulado.fecha===iso(HOY)&&!a.auto),T=hoy.filter(m=>m.trasCierre&&!m.auto);
+    if(An.length)A.unshift({c:'ico-out',i:'↩',t:`Hoy se ${An.length===1?'anuló <b>1 movimiento</b>':'anularon <b>'+An.length+' movimientos</b>'} por ${soles(An.reduce((a,x)=>a+x.monto,0))}. Quedan en el registro con quién, cuándo y por qué.`,l:['#anulados','Ver registro']});
+    if(T.length)A.unshift({c:'ico-apa',i:'🔒',t:`Hay <b>${T.length}</b> ${T.length===1?'movimiento registrado':'movimientos registrados'} después de cerrar la caja de hoy.`,l:['#reportes','Ver reporte']});}
   if(P.length)A.push({c:'ico-del',i:'🛵',t:`${P.length} pedidos de apps: te quedaron <b>${soles(bruto-com)}</b> de ${soles(bruto)}.`,l:['#delivery','Ver pedidos']});
   if(st.rol==='duena')A.push({c:'ico-apa',i:'💰',t:`Llevas el <b>${pct(ap)}</b> de lo que debes separar este mes para sueldos, alquiler y stock.`,l:['#indicadores','Ver indicadores']});
   $('#avisos').innerHTML=A.map(a=>`<div class="aviso"><span class="ico ${a.c}" aria-hidden="true">${a.i}</span><p class="flex-fill">${a.t}</p>${a.l?`<a class="btn btn-suave btn-sm" href="${a.l[0]}">${a.l[1]}</a>`:''}</div>`).join('');
   $('#n-movs').textContent=hoy.length;
-  $('#ultimos').innerHTML=hoy.slice().sort((a,b)=>b.hora.localeCompare(a.hora)).map(m=>{const i=m.tipo==='ingreso';return `<tr><td>${m.hora}</td><td>${esc(m.concepto)}${m.comp?`<br><button type="button" class="btn-link-cc" style="font-size:.85rem" data-boleta="${m.id}" aria-label="Ver ${m.compTipo||'boleta'} ${m.comp}">${m.comp}</button>`:''}</td><td>${m.canal!=='Tienda'&&m.canal!=='—'?m.canal+' · ':''}${m.medio}</td><td class="text-end fw-bold ${i?'ingreso':'egreso'}">${i?'▲ +':'▼ −'} ${soles(m.monto)}</td></tr>`;}).join('');}
+  $('#ultimos').innerHTML=hoy.slice().sort((a,b)=>b.hora.localeCompare(a.hora)).map(m=>{const i=m.tipo==='ingreso';return `<tr><td>${m.hora}</td><td>${esc(m.concepto)}${m.comp?`<br><button type="button" class="btn-link-cc" style="font-size:.85rem" data-boleta="${m.id}" aria-label="Ver ${m.compTipo||'boleta'} ${m.comp}">${m.comp}</button>`:''}</td><td>${m.canal!=='Tienda'&&m.canal!=='—'?m.canal+' · ':''}${m.medio}</td><td class="text-end fw-bold ${i?'ingreso':'egreso'}">${i?'▲ +':'▼ −'} ${soles(m.monto)}${m.trasCierre?'<br><span class="etiqueta">después del cierre</span>':''}</td>
+    <td>${st.rol==='duena'&&!m.auto&&!cajaCerrada(m.fecha)?`<button type="button" class="btn btn-suave btn-sm" data-anular="${m.id}" aria-label="Anular ${esc(m.concepto)} de ${soles(m.monto)}">Anular</button>`:''}</td></tr>`;}).join('');}
 const APARTADOS=[['Sueldos',.45,3400],['Alquiler y servicios',.25,1500],['Reposición de stock',.20,2000]];
 function apartados(){const mes=st.movs.filter(m=>m.fecha.slice(0,7)===iso(HOY).slice(0,7)),FIJ=['Sueldos','Alquiler','Luz / agua / internet'];
   const g=Math.max(0,suma(mes,'ingreso')-mes.filter(m=>m.tipo==='egreso'&&!FIJ.includes(m.concepto)).reduce((a,m)=>a+m.monto,0));
@@ -575,11 +638,11 @@ function validar(inp,err){const v=parseMonto(inp.value),msg=isNaN(v)?'Escribe el
   const e=$(err);e.hidden=!msg;e.textContent=msg?'⚠ '+msg:'';inp.setAttribute('aria-invalid',!!msg);if(msg)inp.focus();return msg?null:+v.toFixed(2);}
 $('#f-venta').addEventListener('submit',e=>{e.preventDefault();const v=validar($('#v-monto'),'#v-monto-err');if(v===null)return;
   const medio=document.querySelector('[name=medio]:checked').value,compTipo=$('#v-comp').value,comp=siguiente(SERIE[compTipo],'comp');
-  add({fecha:iso(HOY),hora:new Date().toTimeString().slice(0,5),tipo:'ingreso',concepto:$('#v-detalle').value.trim()||'Venta',monto:v,medio,op:$('#v-op').value,canal:'Tienda',usuario:st.rol==='duena'?'Edith':'Cajera',comp,compTipo});
-  e.target.reset();$('#op-wrap').hidden=true;avisar(`✔ Venta de ${soles(v)} guardada (${medio}). ${compTipo} ${comp}.`);location.hash='#inicio';});
+  const mv=add({fecha:iso(HOY),hora:ahora(),tipo:'ingreso',concepto:$('#v-detalle').value.trim()||'Venta',monto:v,medio,op:$('#v-op').value,canal:'Tienda',usuario:quien(),comp,compTipo});
+  e.target.reset();$('#op-wrap').hidden=true;avisarDeshacer(`✔ Venta de ${soles(v)} guardada (${medio}). ${compTipo} ${comp}.`,mv.id);location.hash='#inicio';});
 $('#f-gasto').addEventListener('submit',e=>{e.preventDefault();const v=validar($('#g-monto'),'#g-monto-err');if(v===null)return;
-  add({fecha:$('#g-fecha').value||iso(HOY),hora:new Date().toTimeString().slice(0,5),tipo:'egreso',concepto:$('#g-concepto').value,monto:v,medio:$('#g-medio').value,canal:'—',usuario:'Edith'});
-  e.target.reset();avisar('✔ Gasto de '+soles(v)+' guardado.');location.hash='#inicio';});
+  const mv=add({fecha:$('#g-fecha').value||iso(HOY),hora:ahora(),tipo:'egreso',concepto:$('#g-concepto').value,monto:v,medio:$('#g-medio').value,canal:'—',usuario:'Edith'});
+  e.target.reset();avisarDeshacer('✔ Gasto de '+soles(v)+' guardado.',mv.id);location.hash='#inicio';});
 $('#dictar').onclick=()=>{const R=window.SpeechRecognition||window.webkitSpeechRecognition;if(!R){avisar('El dictado no está disponible en este navegador. Escribe el monto.');return;}
   const r=new R();r.lang='es-PE';avisar('🎤 Te escucho… di por ejemplo «25 soles por Yape».');
   r.onresult=ev=>{const t=ev.results[0][0].transcript.toLowerCase(),n=t.match(/(\d+(?:[.,]\d{1,2})?)/);if(n)$('#v-monto').value=n[1].replace('.',',');
@@ -598,38 +661,60 @@ function lista(){const hoy=delDia(iso(HOY)),P=hoy.filter(m=>m.pedido);$('#n-ped'
     <td>${p.comp?`<button type="button" class="btn btn-suave btn-sm" data-boleta="${p.id}" aria-label="Ver boleta ${p.comp}">Boleta</button>`:''}</td></tr>`;}).join('');}
 $('#f-delivery').addEventListener('submit',e=>{e.preventDefault();const m=parseMonto($('#d-monto').value);if(!(m>0)){avisar('⚠ Escribe el monto del pedido con números, por ejemplo 45,90.');$('#d-monto').setAttribute('aria-invalid',true);$('#d-monto').focus();return;}
   $('#d-monto').removeAttribute('aria-invalid');
-  const app=document.querySelector('[name=app]:checked').value,p=pedido(app,+m.toFixed(2),new Date().toTimeString().slice(0,5),null,st.rol==='duena'?'Edith':'Cajera');
+  const app=document.querySelector('[name=app]:checked').value,p=pedido(app,+m.toFixed(2),ahora(),null,quien());
   $('#d-monto').value='';neto();lista();numeros();
   $('#d-hecho').innerHTML=`<div class="aviso card-cc"><span class="ico ico-in" aria-hidden="true">✓</span><p class="flex-fill mb-0">Pedido <b>${p.pedido}</b> de ${app} guardado con la boleta <b>${p.comp}</b>. Te queda ${soles(m*(1-COMISION[app]))}.</p><button type="button" class="btn btn-suave btn-sm text-nowrap" data-boleta="${p.id}">Ver boleta</button></div>`;
-  avisar(`✔ Pedido ${p.pedido} guardado · Boleta ${p.comp}.`);});
+  avisarDeshacer(`✔ Pedido ${p.pedido} guardado · Boleta ${p.comp}.`,p.id);});
 
 /* ===== Boleta (vista e impresión) ===== */
 let boletaOrigen=null;
-function verBoleta(m,origen){boletaOrigen=origen;const tipo=m.compTipo||'Boleta',base=m.monto/1.18;
+let boletaActual=null;
+function verBoleta(m,origen){boletaOrigen=origen;boletaActual=m;const an=m.anulado;
+  $('#bol-anulada').innerHTML=an?`<p class="aviso card-cc egreso fw-bold mt-3 mb-0" style="border-color:var(--cc-egreso);padding:.8rem 1rem">ANULADA el ${ddmm(an.fecha)} a las ${an.hora} por ${esc(an.por)}. Motivo: ${esc(an.motivo)}.</p>`:'';
+  $('#bol-whatsapp').hidden=!!an;$('#bol-num').classList.toggle('tachado',!!an);const tipo=m.compTipo||'Boleta',base=m.monto/1.18;
   $('#bol-t').textContent=tipo==='Nota de venta'?'Nota de venta':tipo+' de venta electrónica';$('#bol-num').textContent=m.comp;
   $('#bol-dl').innerHTML=[['Fecha y hora',ddmm(m.fecha)+' · '+m.hora],['Pedido',m.pedido?m.pedido+' · '+m.canal:''],['Detalle',m.pedido?'Pedido por '+m.canal:m.concepto],['Pagó con',m.medio],['Atendió',m.usuario]]
     .filter(x=>x[1]).map(([a,b])=>`<dt>${a}</dt><dd>${esc(b)}</dd>`).join('');
   $('#bol-tot').innerHTML=`<div class="d-flex justify-content-between"><span>Op. gravada</span><span>${soles(base)}</span></div><div class="d-flex justify-content-between"><span>IGV (18 %)</span><span>${soles(m.monto-base)}</span></div>
     <div class="d-flex justify-content-between align-items-baseline mt-1"><b>Total</b><strong style="font-size:1.4rem">${soles(m.monto)}</strong></div>`;
   $('#boleta').showModal();$('#bol-cerrar').focus();}
-document.addEventListener('click',e=>{const b=e.target.closest('[data-boleta]');if(!b)return;const m=st.movs.find(x=>x.id===+b.dataset.boleta);if(m)verBoleta(m,b);});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-boleta]');if(!b)return;const id=+b.dataset.boleta,m=st.movs.find(x=>x.id===id)||st.anulados.find(x=>x.id===id);if(m)verBoleta(m,b);});
+$('#bol-whatsapp').onclick=()=>{const m=boletaActual;if(!m)return;
+  const t=`Minimarket Nicol\n${m.compTipo||'Boleta'} ${m.comp}\nFecha: ${ddmm(m.fecha)} ${m.hora}\n${m.pedido?'Pedido '+m.pedido+' ('+m.canal+')\n':''}Total: ${soles(m.monto)}\nGracias por tu compra.\n(Comprobante de demostración)`;
+  window.open('https://wa.me/?text='+encodeURIComponent(t),'_blank','noopener');};
 $('#bol-cerrar').onclick=()=>$('#boleta').close();
 $('#boleta').addEventListener('close',()=>boletaOrigen&&boletaOrigen.focus());
 $('#bol-imprimir').onclick=()=>{document.body.classList.add('imprimiendo');print();document.body.classList.remove('imprimiendo');};
 
 /* ===== Cierre de caja (RN-11, RN-19) ===== */
-const FONDO=300;
-function rCaja(){const hoy=delDia(iso(HOY)),esp={};MEDIOS.forEach(([m])=>esp[m]=hoy.filter(x=>x.medio===m).reduce((a,x)=>a+(x.tipo==='ingreso'?x.monto:-x.monto),0)); esp.Efectivo+=FONDO;
-  const cont={Efectivo:esp.Efectivo-3.5,Yape:esp.Yape,Plin:esp.Plin,Tarjeta:esp.Tarjeta};
-  $('#cuadre-lista').innerHTML=MEDIOS.map(([m,e])=>`<div class="d-flex flex-wrap align-items-center gap-3 py-3" style="border-bottom:1px solid var(--cc-borde)">
-    <span style="font-size:1.4rem" aria-hidden="true">${e}</span><div class="flex-fill"><label for="c-${m}" class="fw-bold d-block">${m}</label><span class="ayuda">El sistema espera ${soles(esp[m])}${m==='Efectivo'?' (incluye '+soles(FONDO)+' de sencillo inicial)':''}</span></div>
-    <input id="c-${m}" data-esp="${esp[m]}" class="form-control" style="max-width:150px" inputmode="decimal" value="${cont[m].toFixed(2).replace('.',',')}" aria-describedby="d-${m}"><span class="fw-bold text-end" style="min-width:110px" id="d-${m}"></span></div>`).join('');
-  document.querySelectorAll('#cuadre-lista input').forEach(i=>i.oninput=calcCaja);calcCaja();}
-function calcCaja(){let tot=0;document.querySelectorAll('#cuadre-lista input').forEach(i=>{const d=(parseMonto(i.value)||0)-(+i.dataset.esp);tot+=d;const c=$('#d-'+i.id.slice(2));
+const FONDO=300,DENOM=[[200,'billete'],[100,'billete'],[50,'billete'],[20,'billete'],[10,'billete'],[5,'moneda'],[2,'moneda'],[1,'moneda'],[.5,'moneda'],[.2,'moneda'],[.1,'moneda']];
+function rCaja(){const f=iso(HOY),hoy=delDia(f),esp={},cierre=st.cierres.find(c=>c.fecha===f);
+  MEDIOS.forEach(([m])=>esp[m]=hoy.filter(x=>x.medio===m).reduce((a,x)=>a+(x.tipo==='ingreso'?x.monto:-x.monto),0)); esp.Efectivo+=FONDO;
+  $('#caja-cerrada').innerHTML=cierre?`<div class="aviso card-cc mb-3" style="padding:1rem"><span class="ico ico-in" aria-hidden="true">🔒</span><p class="mb-0">La caja de hoy ya se cerró${cierre.hora?' a las <b>'+cierre.hora+'</b> por <b>'+esc(cierre.por)+'</b>':''}, con una diferencia de <b>${soles(cierre.diferencia)}</b>. Ya no se puede modificar.</p></div>`:'';
+  $('#caja-botones').classList.toggle('d-none',!!cierre);$('#caja-err').hidden=true;
+  $('#cuadre-lista').innerHTML=MEDIOS.map(([m,e])=>`<div class="py-3" style="border-bottom:1px solid var(--cc-borde)"><div class="d-flex flex-wrap align-items-center gap-3">
+    <span style="font-size:1.4rem" aria-hidden="true">${e}</span><div class="flex-fill"><label for="c-${m}" class="fw-bold d-block">${m}</label><span class="ayuda">${m==='Efectivo'?'Billetes y monedas en caja':'Total del día en tu app o POS'} · el sistema espera ${soles(esp[m])}${m==='Efectivo'?' (incluye '+soles(FONDO)+' de sencillo inicial)':''}</span></div>
+    <input id="c-${m}" data-esp="${esp[m]}" class="form-control" style="max-width:150px" inputmode="decimal" placeholder="0,00" ${cierre?'disabled value="'+(cierre.contado?cierre.contado[m].toFixed(2).replace('.',','):'')+'"':''} aria-describedby="d-${m}"><span class="fw-bold text-end" style="min-width:110px" id="d-${m}"></span></div>
+    ${m==='Efectivo'&&!cierre?`<details class="mas mt-2" id="contar"><summary><span>Contar billetes y monedas</span></summary><p class="ayuda mt-2 mb-2">Escribe cuántos tienes de cada uno; la suma pasa sola al efectivo.</p>
+      ${['billete','moneda'].map(g=>`<fieldset class="mb-2"><legend class="fs-6 fw-bold mb-1">${g==='billete'?'Billetes':'Monedas'} <span class="ayuda">(cantidad)</span></legend><div class="denom">${DENOM.map(([v,t],i)=>t!==g?'':`<div><label for="dn-${i}">S/ ${v<1?v.toFixed(2).replace('.',','):v}</label><input id="dn-${i}" data-v="${v}" class="form-control" inputmode="numeric" placeholder="0"></div>`).join('')}</div></fieldset>`).join('')}
+      <p class="fw-bold mt-2 mb-0" id="dn-total" aria-live="polite"></p></details>`:''}</div>`).join('');
+  document.querySelectorAll('#cuadre-lista input[id^="c-"]').forEach(i=>i.oninput=calcCaja);
+  document.querySelectorAll('#contar input').forEach(i=>i.oninput=contarEfectivo);
+  if(cierre)$('#cuadre-res').innerHTML='';else calcCaja();}
+function contarEfectivo(){let t=0;document.querySelectorAll('#contar input').forEach(i=>{const n=parseInt(i.value,10);if(n>0)t+=n*(+i.dataset.v);});t=+t.toFixed(2);
+  $('#dn-total').textContent='Suma: '+soles(t);$('#c-Efectivo').value=t?t.toFixed(2).replace('.',','):'';calcCaja();}
+function calcCaja(){let tot=0,faltan=0;document.querySelectorAll('#cuadre-lista input[id^="c-"]').forEach(i=>{const c=$('#d-'+i.id.slice(2)),v=parseMonto(i.value);
+  if(i.value.trim()===''||isNaN(v)){faltan++;c.textContent=i.value.trim()===''?'':'⚠ Revisa';c.className='fw-bold text-end egreso';i.removeAttribute('aria-invalid');return;}
+  const d=v-(+i.dataset.esp);tot+=d;
   c.textContent=Math.abs(d)<.005?'✓ Igual':(d>0?'Sobra ':'Falta ')+soles(Math.abs(d));c.className='fw-bold text-end '+(Math.abs(d)<.005?'ingreso':d<0?'egreso':'apartado');});
   st.difHoy=+tot.toFixed(2);const ok=Math.abs(tot)<=5;
-  $('#cuadre-res').innerHTML=`<div class="aviso" style="border:none"><span class="ico ${ok?'ico-in':'ico-out'}" aria-hidden="true">${ok?'✓':'⚠'}</span><div><p class="fw-bold ${ok?'ingreso':'egreso'}">${ok?'La caja cuadra':'La caja no cuadra'} (diferencia ${soles(tot)})</p><p class="ayuda">${ok?'Hasta S/ 5,00 se acepta como vuelto o redondeo.':'Se avisará a la dueña para revisar los movimientos.'}</p></div></div>`;}
-$('#cerrar-dia').onclick=()=>{const f=iso(HOY);st.cierres=st.cierres.filter(c=>c.fecha!==f);st.cierres.push({fecha:f,diferencia:st.difHoy||0});avisar('✔ Día cerrado.');location.hash='#inicio';};
+  $('#cuadre-res').innerHTML=faltan?`<p class="ayuda mb-0">Falta escribir lo contado en ${faltan} ${faltan===1?'medio':'medios'}. Si en un medio no hubo nada, escribe 0.</p>`
+    :`<div class="aviso" style="border:none"><span class="ico ${ok?'ico-in':'ico-out'}" aria-hidden="true">${ok?'✓':'⚠'}</span><div><p class="fw-bold ${ok?'ingreso':'egreso'}">${ok?'La caja cuadra':'La caja no cuadra'} (diferencia ${soles(tot)})</p><p class="ayuda">${ok?'Hasta S/ 5,00 se acepta como vuelto o redondeo.':'Se avisará a la dueña para revisar los movimientos.'}</p></div></div>`;}
+$('#cerrar-dia').onclick=()=>{const f=iso(HOY);if(cajaCerrada(f))return;
+  const I=[...document.querySelectorAll('#cuadre-lista input[id^="c-"]')],mal=I.find(i=>i.value.trim()===''||isNaN(parseMonto(i.value)));
+  if(mal){$('#caja-err').hidden=false;$('#caja-err').textContent='⚠ Escribe lo que contaste en '+mal.id.slice(2)+' (0 si no hubo nada).';mal.setAttribute('aria-invalid',true);mal.focus();return;}
+  calcCaja();const contado={};I.forEach(i=>contado[i.id.slice(2)]=+parseMonto(i.value).toFixed(2));
+  st.cierres.push({fecha:f,diferencia:st.difHoy||0,hora:ahora(),por:quien(),contado});avisar('✔ Día cerrado. Diferencia: '+soles(st.difHoy||0)+'.');location.hash='#inicio';};
 
 /* ===== Indicadores: 4 principales + 4 bajo demanda ===== */
 function rango(d,k=0){const fin=new Date(HOY);fin.setDate(fin.getDate()-k*d);const ini=new Date(fin);ini.setDate(ini.getDate()-d+1);return[iso(ini),iso(fin)];}
@@ -842,12 +927,25 @@ $('#asis-mic').onclick=()=>{const R=window.SpeechRecognition||window.webkitSpeec
 document.addEventListener('keydown',e=>{if(st.rol&&e.altKey&&e.key.toLowerCase()==='a'){e.preventDefault();abrirAsis();}});
 
 /* ===== Reportes ===== */
-function rReportes(){if(!$('#r-ini').value){const d=new Date(HOY);d.setDate(d.getDate()-6);$('#r-ini').value=iso(d);$('#r-fin').value=iso(HOY);}filtrar();}
-function filtrar(){const a=$('#r-ini').value,b=$('#r-fin').value,t=$('#r-tipo').value,R=st.movs.filter(m=>m.fecha>=a&&m.fecha<=b&&(!t||m.tipo===t)).sort((x,y)=>(y.fecha+y.hora).localeCompare(x.fecha+x.hora));
-  const i=suma(R,'ingreso'),e=suma(R,'egreso'),k=(l,v,c)=>`<div class="col-12 col-md-4"><div class="card-cc"><p class="eyebrow">${l}</p><p class="kpi-valor ${c}">${soles(v)}</p></div></div>`;
-  $('#rep-kpis').innerHTML=k('Entró',i,'ingreso')+k('Salió',e,'egreso')+k('Quedó',i-e,'');
-  $('#rep-body').innerHTML=R.slice(0,15).map(m=>`<tr><td>${ddmm(m.fecha)}</td><td>${m.concepto}</td><td>${m.canal!=='Tienda'&&m.canal!=='—'?m.canal+' · ':''}${m.medio}</td><td class="text-end fw-bold ${m.tipo}">${m.tipo==='ingreso'?'▲ +':'▼ −'} ${soles(m.monto)}</td></tr>`).join('');}
-$('#f-rep').addEventListener('submit',e=>{e.preventDefault();filtrar();avisar('Reporte actualizado.');});
+st.repN=15;
+function rReportes(){if(!$('#r-ini').value){const d=new Date(HOY);d.setDate(d.getDate()-6);$('#r-ini').value=iso(d);$('#r-fin').value=iso(HOY);}
+  if(st.repTipo){$('#r-tipo').value=st.repTipo;st.repTipo=null;}st.repN=15;filtrar();}
+function filtrar(){const a=$('#r-ini').value,b=$('#r-fin').value,t=$('#r-tipo').value,q=$('#r-buscar').value.trim().toLowerCase(),an=t==='anulado';
+  const R=(an?st.anulados.filter(m=>!m.auto):st.movs).filter(m=>m.fecha>=a&&m.fecha<=b&&(an||!t||m.tipo===t)&&(!q||[m.concepto,m.comp,m.pedido,m.medio,m.canal,m.usuario,m.anulado?.motivo].some(x=>x&&String(x).toLowerCase().includes(q))))
+    .sort((x,y)=>(y.fecha+y.hora).localeCompare(x.fecha+x.hora));
+  const i=suma(R,'ingreso'),e=suma(R,'egreso'),k=(l,v,c)=>`<div class="col-12 col-md-4"><div class="card-cc"><p class="eyebrow">${l}</p><p class="kpi-valor ${c}">${v}</p></div></div>`;
+  $('#rep-kpis').innerHTML=an?k('Movimientos anulados',R.length,'')+k('Ventas anuladas',soles(i),'egreso')+k('Deshechos al registrar',R.filter(m=>m.anulado.motivo.startsWith('Deshecho')).length,'')
+    :k('Entró',soles(i),'ingreso')+k('Salió',soles(e),'egreso')+k('Quedó',soles(i-e),'');
+  $('#rep-body').innerHTML=R.length?R.slice(0,st.repN).map(m=>`<tr><td>${ddmm(m.fecha)}<br><span class="ayuda">${m.hora}</span></td><td>${esc(m.concepto)}${m.comp?` · <button type="button" class="btn-link-cc" data-boleta="${m.id}" aria-label="Ver ${m.compTipo||'boleta'} ${m.comp}">${m.comp}</button>`:''}${m.trasCierre?' <span class="etiqueta">después del cierre</span>':''}
+    ${m.anulado?`<br><span class="etiqueta anulada">Anulado</span> <span class="ayuda">${ddmm(m.anulado.fecha)} ${m.anulado.hora} · por ${esc(m.anulado.por)} · ${esc(m.anulado.motivo)} · lo registró ${esc(m.usuario)}</span>`:''}</td>
+    <td>${m.canal!=='Tienda'&&m.canal!=='—'?m.canal+' · ':''}${m.medio}</td><td class="text-end fw-bold ${m.tipo} ${m.anulado?'tachado':''}">${m.tipo==='ingreso'?'▲ +':'▼ −'} ${soles(m.monto)}</td></tr>`).join('')
+    :`<tr><td colspan="4" class="ayuda py-3">${an?'No hay anulaciones en estas fechas.':'No hay movimientos con esos filtros.'}</td></tr>`;
+  const n=Math.min(st.repN,R.length);$('#rep-cuenta').textContent=R.length?`Mostrando ${n} de ${R.length} ${R.length===1?'movimiento':'movimientos'}.`:'';
+  $('#rep-mas').hidden=n>=R.length;$('#rep-mas').textContent=`Ver ${Math.min(15,R.length-n)} más`;}
+$('#f-rep').addEventListener('submit',e=>{e.preventDefault();st.repN=15;filtrar();avisar('Reporte actualizado.');});
+$('#r-tipo').onchange=()=>{st.repN=15;filtrar();};
+$('#rep-mas').onclick=()=>{const antes=st.repN;st.repN+=15;filtrar();document.querySelectorAll('#rep-body tr')[antes]?.querySelector('button,td')?.scrollIntoView({block:'center'});};
+$('#rep-imprimir').onclick=()=>{const n=st.repN;st.repN=Infinity;filtrar();print();st.repN=n;filtrar();};
 
 /* ===== Accesibilidad ===== */
 $('#btn-a11y').onclick=e=>{const p=$('#a11y-pop'),v=p.hidden;p.hidden=!v;e.currentTarget.setAttribute('aria-expanded',v);if(v)$('#a-menos').focus();};
@@ -864,15 +962,21 @@ const CLAVE_DATOS='sencillo-datos-v1';let guardarActivo=true;
 const reponer=(a,b)=>{a.length=0;b.forEach(x=>a.push(x));};
 (function cargar(){try{const d=JSON.parse(localStorage.getItem(CLAVE_DATOS)||'null');
   if(!d||d.v!==1||!Array.isArray(d.movs)||!Array.isArray(d.pagos))return;
-  reponer(st.movs,d.movs);st.cierres=Array.isArray(d.cierres)?d.cierres:[];reponer(st.pagos,d.pagos);
-  st.id=Math.max(d.id||0,...st.movs.map(m=>(m.id||0)+1));}
+  reponer(st.movs,d.movs);st.cierres=Array.isArray(d.cierres)?d.cierres:[];reponer(st.pagos,d.pagos);st.anulados=Array.isArray(d.anulados)?d.anulados:[];
+  st.id=Math.max(d.id||0,...[...st.movs,...st.anulados].map(m=>(m.id||0)+1));}
   catch(e){localStorage.removeItem(CLAVE_DATOS);}})();
 function guardar(){if(!guardarActivo)return;
-  try{localStorage.setItem(CLAVE_DATOS,JSON.stringify({v:1,movs:st.movs,cierres:st.cierres,pagos:st.pagos,id:st.id}));}catch(e){}}
+  try{localStorage.setItem(CLAVE_DATOS,JSON.stringify({v:1,movs:st.movs,cierres:st.cierres,pagos:st.pagos,anulados:st.anulados,id:st.id}));}catch(e){}}
 ['submit','click','change'].forEach(t=>document.addEventListener(t,()=>setTimeout(guardar,0)));
 addEventListener('pagehide',guardar);
 $('#restablecer').onclick=()=>{if(!confirm('¿Borrar lo que registraste y volver a los datos de ejemplo?'))return;
-  guardarActivo=false;localStorage.removeItem(CLAVE_DATOS);location.reload();};
+  guardarActivo=false;localStorage.removeItem(CLAVE_DATOS);sessionStorage.removeItem(CLAVE_SESION);location.reload();};
+/* Mantener la sesión al recargar (solo en esta pestaña; se borra al salir o al cerrarla) */
+const CLAVE_SESION='sencillo-sesion';
+$('#f-login').addEventListener('submit',()=>{try{sessionStorage.setItem(CLAVE_SESION,st.rol);}catch(e){}});
+$('#salir').addEventListener('click',()=>sessionStorage.removeItem(CLAVE_SESION));
+(function reanudar(){const r=sessionStorage.getItem(CLAVE_SESION);if(!r||!['duena','cajera'].includes(r))return;
+  const h=location.hash;$('#usuario').value=r;$('#f-login').requestSubmit();if(h&&h!=='#inicio')location.hash=h;})();
 </script>
 </body>
 </html>
