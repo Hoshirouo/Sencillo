@@ -13,7 +13,7 @@ Usuarios de prueba (contraseña `demo1234`):
 - **Edith (dueña):** ve todas las secciones.
 - **Cajera:** solo registra ventas, pedidos de apps y el cierre de caja.
 
-Los datos son de ejemplo y se reinician al recargar la página.
+Los datos son de ejemplo, simulan el viernes 6 de noviembre de 2026 y lo que registres se guarda en tu navegador. Para empezar de cero, toca «Volver a los datos de ejemplo» en la pantalla de ingreso.
 
 ## Funciones principales
 

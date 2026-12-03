@@ -131,7 +131,8 @@ dialog::backdrop{background:rgba(31,42,46,.45);}
 @media print{body.imprimiendo *{visibility:hidden;} body.imprimiendo #boleta,body.imprimiendo #boleta *{visibility:visible;} body.imprimiendo #boleta{position:absolute;inset:0 auto auto 0;margin:0;box-shadow:none;} body.imprimiendo .no-print{display:none!important;}}
 dialog dt{font-size:.85rem;color:var(--cc-texto-2);text-transform:uppercase;letter-spacing:.05em;margin-top:.8rem;}
 dialog dd{margin:0;font-size:1rem;}
-.toast-zone{position:fixed;right:1.2rem;bottom:1.2rem;z-index:3000;max-width:360px;}
+/* Avisos abajo a la izquierda, sobre el menú: no tapan los botones de la derecha ni a Sencillito */
+.toast-zone{position:fixed;left:1.2rem;bottom:1.2rem;z-index:3000;max-width:360px;}
 .cc-toast{background:#1F2A2E;color:#fff;border:2px solid transparent;border-radius:12px;padding:.85rem 1.1rem;margin-top:.5rem;font-weight:700;box-shadow:0 6px 18px rgba(0,0,0,.2);}
 .screen{display:none;} .screen.activa{display:block;}
 .login-wrap{min-height:100vh;display:grid;place-items:center;padding:1rem;}
@@ -144,7 +145,7 @@ dialog dd{margin:0;font-size:1rem;}
   main{padding:0 1rem 6.5rem;}
   .hero{padding:1.4rem;} .hero-valor{font-size:2.5rem;}
   .bottomnav{display:flex;position:fixed;bottom:0;left:0;right:0;background:var(--cc-superficie);border-top:1px solid var(--cc-borde);z-index:1000;justify-content:space-around;padding:.35rem .2rem .55rem;}
-  .bottomnav a{display:flex;flex-direction:column;align-items:center;gap:.15rem;font-size:.75rem;font-weight:700;color:var(--cc-texto-2);text-decoration:none;padding:.3rem .5rem;border-radius:10px;min-width:58px;}
+  .bottomnav a{display:flex;flex-direction:column;align-items:center;gap:.15rem;font-size:.75rem;font-weight:700;color:var(--cc-texto-2);text-decoration:none;padding:.3rem .3rem;border-radius:10px;min-width:50px;flex:1 1 0;max-width:80px;}
   .bottomnav a svg{width:24px;height:24px;}
   .bottomnav a[aria-current="page"]{color:var(--cc-primario);background:var(--cc-primario-suave);}
   .a11y-pop{right:1rem;}
@@ -183,7 +184,11 @@ body.alto-contraste .fab{background:#FFD54F;color:#000;}
 body.alto-contraste .asis-log{background:#000;}
 body.alto-contraste .burbuja.cc,body.alto-contraste .chip-q{background:#000;color:#fff;border:2px solid #fff;}
 body.alto-contraste .burbuja.yo{background:#FFD54F;color:#000;}
-@media (max-width:860px){.fab{bottom:5.6rem;right:1rem;padding:.75rem 1rem;} dialog.asis{width:100%;border-radius:0;}}
+@media (max-width:860px){.fab{bottom:5.6rem;right:1rem;padding:.75rem 1rem;} dialog.asis{width:100%;border-radius:0;} .toast-zone{left:1rem;right:1rem;bottom:10rem;max-width:none;}}
+/* En los formularios y en pantallas bajas, Sencillito se vuelve un botón redondo para no tapar «Cancelar» ni «Guardar» */
+body[data-pantalla=venta] .fab,body[data-pantalla=gasto] .fab,body[data-pantalla=delivery] .fab,body[data-pantalla=caja] .fab{padding:0;width:52px;justify-content:center;}
+body[data-pantalla=venta] .fab-txt,body[data-pantalla=gasto] .fab-txt,body[data-pantalla=delivery] .fab-txt,body[data-pantalla=caja] .fab-txt{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);}
+@media (max-height:640px){.fab{padding:0;width:52px;justify-content:center;} .fab .fab-txt{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important;}}
 </style>
 </head>
@@ -202,9 +207,11 @@ body.alto-contraste .burbuja.yo{background:#FFD54F;color:#000;}
         <div class="mb-3"><label for="usuario" class="form-label">¿Quién eres?</label>
           <select id="usuario" class="form-select" aria-describedby="ayuda-usuario"><option value="duena">Edith (dueña)</option><option value="cajera">Cajera</option></select>
           <p id="ayuda-usuario" class="ayuda mt-1 mb-0">La cajera solo registra ventas, pedidos y el cierre de caja.</p></div>
-        <div class="mb-4"><label for="clave" class="form-label">Contraseña</label><input id="clave" type="password" class="form-control" value="demo1234" autocomplete="current-password"></div>
+        <div class="mb-4"><label for="clave" class="form-label">Contraseña</label><input id="clave" type="password" class="form-control" autocomplete="current-password" aria-describedby="clave-ayuda clave-err">
+          <p id="clave-ayuda" class="ayuda mt-1 mb-0">Contraseña de demostración: <b>demo1234</b></p>
+          <p id="clave-err" class="egreso fw-bold mt-2 mb-0" role="alert" hidden></p></div>
         <button class="btn btn-cc w-100" type="submit">Entrar</button>
-        <p class="ayuda mt-3 mb-0">Prototipo de demostración con datos de ejemplo. Lo que registres se guarda en este navegador.</p>
+        <p class="ayuda mt-3 mb-0">Prototipo de demostración con datos de ejemplo al viernes 6 de noviembre de 2026. Lo que registres se guarda en este navegador.</p>
         <p class="ayuda mt-1 mb-0"><button type="button" class="btn-link-cc" id="restablecer">Volver a los datos de ejemplo</button></p>
       </form>
     </div>
@@ -309,6 +316,7 @@ body.alto-contraste .burbuja.yo{background:#FFD54F;color:#000;}
             <div class="row g-3 mt-1"><div class="col-12 col-md-5"><label for="g-fecha" class="form-label">Fecha</label><input id="g-fecha" type="date" class="form-control"></div>
             <div class="col-12 col-md-7"><label for="g-nota" class="form-label">Nota</label><input id="g-nota" class="form-control" placeholder="Ej.: proveedor Gloria"></div></div>
           </details>
+          <p id="g-aviso" class="apartado fw-bold mt-3 mb-0" role="alert" hidden></p>
           <div class="d-flex gap-2 mt-4"><button class="btn btn-cc px-4 flex-fill" type="submit">Guardar gasto</button><a href="#inicio" class="btn btn-suave px-4">Cancelar</a></div>
         </form>
       </div>
@@ -344,6 +352,7 @@ body.alto-contraste .burbuja.yo{background:#FFD54F;color:#000;}
         <p class="ayuda mb-3">Cuenta lo que hay en caja y en cada app, y escríbelo. El sistema lo compara con lo registrado.</p>
         <div id="caja-cerrada"></div>
         <div id="cuadre-lista"></div>
+        <p id="caja-neg" class="apartado fw-bold mt-3 mb-0" role="status" hidden></p>
         <div id="cuadre-res" class="mt-3" aria-live="polite"></div>
         <p id="caja-err" class="egreso fw-bold mt-2 mb-0" role="alert" hidden></p>
         <div class="d-flex gap-2 mt-4" id="caja-botones"><button class="btn btn-cc px-4 flex-fill" id="cerrar-dia">Cerrar el día</button><a href="#inicio" class="btn btn-suave px-4">Volver</a></div>
@@ -428,7 +437,7 @@ body.alto-contraste .burbuja.yo{background:#FFD54F;color:#000;}
 <nav class="bottomnav" id="bottomnav" aria-label="Menú inferior"></nav>
 </div>
 
-<button class="fab" id="asis-btn" hidden aria-haspopup="dialog" aria-controls="asis"><span aria-hidden="true">💬</span> Pregúntale a Sencillito<span class="visually-hidden"> (Alt+A)</span></button>
+<button class="fab" id="asis-btn" hidden aria-haspopup="dialog" aria-controls="asis"><span aria-hidden="true">💬</span><span class="fab-txt"> Pregúntale a Sencillito</span><span class="visually-hidden"> (Alt+A)</span></button>
 <dialog id="asis" class="asis" aria-labelledby="asis-t">
   <div class="asis-head">
     <div><p class="eyebrow mb-0">Asistente</p><h2 id="asis-t" class="h5 mb-0">Pregúntale a Sencillito</h2></div>
@@ -556,25 +565,31 @@ const puede=r=>r==='todos'||st.rol==='duena';
 function pintarMenu(id){const sec=SUB[id]||id;
   const it=(k,t)=>`<a class="nav-item-cc" href="#${k==='registrar'?'venta':k}" ${k===sec?'aria-current="page"':''}>${svg(k)}<span>${t}</span></a>`;
   const M=MENU.filter(m=>puede(m[2]));
-  $('#menu').innerHTML=M.map(m=>it(m[0],m[1])).join(''); $('#bottomnav').innerHTML=M.filter(m=>m[0]!=='reportes').map(m=>it(m[0],m[3])).join('').replaceAll('nav-item-cc','');
+  $('#menu').innerHTML=M.map(m=>it(m[0],m[1])).join(''); $('#bottomnav').innerHTML=M.map(m=>it(m[0],m[3])).join('').replaceAll('nav-item-cc','');
   document.querySelectorAll('[data-rol]').forEach(e=>e.hidden=!puede(e.dataset.rol));}
 function ir(){let id=(location.hash||'#inicio').slice(1); if(id==='registrar')id='venta'; if(id==='anulados'){id='reportes';st.repTipo='anulado';}
   const sec=SUB[id]||id, m=MENU.find(x=>x[0]===sec); if(!m||!puede(m[2])||(id==='gasto'&&!puede('duena')))id='inicio';
   document.querySelectorAll('#app .screen').forEach(s=>s.classList.toggle('activa',s.id==='s-'+id));
-  pintarMenu(id); render(id); const h=document.querySelector('#s-'+id+' h1'); if(h){h.tabIndex=-1;h.focus({preventScroll:true});} window.scrollTo(0,0);
+  document.body.dataset.pantalla=id; pintarMenu(id); render(id); const h=document.querySelector('#s-'+id+' h1'); if(h){h.tabIndex=-1;h.focus({preventScroll:true});} window.scrollTo(0,0);
   document.title=(h?h.textContent+' · ':'')+'Sencillo';}
 addEventListener('hashchange',()=>st.rol&&ir());
-$('#f-login').addEventListener('submit',e=>{e.preventDefault();st.rol=$('#usuario').value;$('#s-login').classList.remove('activa');$('#app').hidden=false;
+const CLAVE_DEMO='demo1234';
+$('#f-login').addEventListener('submit',e=>{e.preventDefault();
+  /* RNF-01: sin la contraseña correcta no se entra (la sesión guardada de esta pestaña ya fue validada) */
+  const c=$('#clave'),err=$('#clave-err');
+  if(!st.reanudando&&c.value!==CLAVE_DEMO){err.hidden=false;err.textContent=c.value?'⚠ La contraseña no es correcta. Revisa e inténtalo de nuevo.':'⚠ Escribe tu contraseña.';c.setAttribute('aria-invalid',true);c.focus();return;}
+  err.hidden=true;c.removeAttribute('aria-invalid');c.value='';st.rol=$('#usuario').value;$('#s-login').classList.remove('activa');$('#app').hidden=false;
   $('#rol-badge').textContent=st.rol==='duena'?'Edith · dueña':'Cajera';
   $('#saludo').textContent=st.rol==='duena'?'Hola, Edith':'Hola';
-  $('#fecha-hoy').textContent=fechaLarga(HOY).replace(/^./,c=>c.toUpperCase());
+  $('#fecha-hoy').textContent=fechaLarga(HOY).replace(/^./,c=>c.toUpperCase())+' · día de ejemplo';
   location.hash='#inicio';ir();$('#asis-btn').hidden=false;$('#asis-log').innerHTML='';});
 $('#salir').onclick=()=>{st.rol=null;$('#asis-btn').hidden=true;$('#app').hidden=true;$('#s-login').classList.add('activa');};
 
 /* ===== Retroalimentación ===== */
-function avisar(t){const d=document.createElement('div');d.className='cc-toast';d.textContent=t;$('#toasts').appendChild(d);setTimeout(()=>d.remove(),4500);}
+/* Un aviso a la vez: el nuevo reemplaza al anterior para que no se apilen y tapen la pantalla */
+function avisar(t){$('#toasts').replaceChildren();const d=document.createElement('div');d.className='cc-toast';d.textContent=t;$('#toasts').appendChild(d);setTimeout(()=>d.remove(),4500);}
 /* Aviso con «Deshacer» (10 s). Deshacer no borra: anula y deja constancia en el registro. */
-function avisarDeshacer(t,id){const d=document.createElement('div');d.className='cc-toast d-flex align-items-center gap-3';
+function avisarDeshacer(t,id){$('#toasts').replaceChildren();const d=document.createElement('div');d.className='cc-toast d-flex align-items-center gap-3';
   d.innerHTML='<span class="flex-fill"></span><button type="button" class="btn btn-light btn-sm fw-bold">Deshacer</button>';d.firstChild.textContent=t;
   d.querySelector('button').onclick=()=>{d.remove();const m=anular(id,'Deshecho al momento de registrar');
     if(m){avisar(`↩ Se deshizo: ${m.concepto} de ${soles(m.monto)}. Queda en el registro de anulaciones.`);refrescar();}};
@@ -640,7 +655,18 @@ $('#f-venta').addEventListener('submit',e=>{e.preventDefault();const v=validar($
   const medio=document.querySelector('[name=medio]:checked').value,compTipo=$('#v-comp').value,comp=siguiente(SERIE[compTipo],'comp');
   const mv=add({fecha:iso(HOY),hora:ahora(),tipo:'ingreso',concepto:$('#v-detalle').value.trim()||'Venta',monto:v,medio,op:$('#v-op').value,canal:'Tienda',usuario:quien(),comp,compTipo});
   e.target.reset();$('#op-wrap').hidden=true;avisarDeshacer(`✔ Venta de ${soles(v)} guardada (${medio}). ${compTipo} ${comp}.`,mv.id);location.hash='#inicio';});
+/* Efectivo que debería haber en caja un día (sencillo inicial + entradas − salidas en efectivo) */
+const efectivoEsperado=f=>FONDO+delDia(f).filter(m=>m.medio==='Efectivo').reduce((a,m)=>a+(m.tipo==='ingreso'?m.monto:-m.monto),0);
+let gastoAvisado='';
+['#g-monto','#g-medio','#g-fecha'].forEach(s=>$(s).addEventListener('input',()=>{gastoAvisado='';$('#g-aviso').hidden=true;}));
+$('#g-medio').addEventListener('change',()=>{gastoAvisado='';$('#g-aviso').hidden=true;});
 $('#f-gasto').addEventListener('submit',e=>{e.preventDefault();const v=validar($('#g-monto'),'#g-monto-err');if(v===null)return;
+  /* Prevención de errores: «Efectivo» viene marcado por defecto; si con este gasto la caja quedaría en negativo, se pregunta antes de guardar */
+  const f=$('#g-fecha').value||iso(HOY),clave=[v,f,$('#g-medio').value].join('|'),queda=efectivoEsperado(f)-v;
+  if($('#g-medio').value==='Efectivo'&&queda<0&&gastoAvisado!==clave){gastoAvisado=clave;const a=$('#g-aviso');a.hidden=false;
+    a.textContent=`⚠ Con este gasto, en caja deberían quedar ${soles(queda)} en efectivo, y eso no puede ser. ¿Lo pagaste con Yape, Plin o transferencia? Cámbialo en «Pagado con». Si de verdad fue en efectivo, pulsa otra vez «Guardar gasto».`;
+    $('#g-medio').focus();return;}
+  gastoAvisado='';$('#g-aviso').hidden=true;
   const mv=add({fecha:$('#g-fecha').value||iso(HOY),hora:ahora(),tipo:'egreso',concepto:$('#g-concepto').value,monto:v,medio:$('#g-medio').value,canal:'—',usuario:'Edith'});
   e.target.reset();avisarDeshacer('✔ Gasto de '+soles(v)+' guardado.',mv.id);location.hash='#inicio';});
 $('#dictar').onclick=()=>{const R=window.SpeechRecognition||window.webkitSpeechRecognition;if(!R){avisar('El dictado no está disponible en este navegador. Escribe el monto.');return;}
@@ -664,6 +690,8 @@ $('#f-delivery').addEventListener('submit',e=>{e.preventDefault();const m=parseM
   const app=document.querySelector('[name=app]:checked').value,p=pedido(app,+m.toFixed(2),ahora(),null,quien());
   $('#d-monto').value='';neto();lista();numeros();
   $('#d-hecho').innerHTML=`<div class="aviso card-cc"><span class="ico ico-in" aria-hidden="true">✓</span><p class="flex-fill mb-0">Pedido <b>${p.pedido}</b> de ${app} guardado con la boleta <b>${p.comp}</b>. Te queda ${soles(m*(1-COMISION[app]))}.</p><button type="button" class="btn btn-suave btn-sm text-nowrap" data-boleta="${p.id}">Ver boleta</button></div>`;
+  /* La confirmación con «Te queda» se lleva a la vista para que no quede escondida abajo */
+  const ok=$('#d-hecho .aviso');ok.tabIndex=-1;ok.scrollIntoView({block:'center'});ok.focus({preventScroll:true});
   avisarDeshacer(`✔ Pedido ${p.pedido} guardado · Boleta ${p.comp}.`,p.id);});
 
 /* ===== Boleta (vista e impresión) ===== */
@@ -700,6 +728,8 @@ function rCaja(){const f=iso(HOY),hoy=delDia(f),esp={},cierre=st.cierres.find(c=
       <p class="fw-bold mt-2 mb-0" id="dn-total" aria-live="polite"></p></details>`:''}</div>`).join('');
   document.querySelectorAll('#cuadre-lista input[id^="c-"]').forEach(i=>i.oninput=calcCaja);
   document.querySelectorAll('#contar input').forEach(i=>i.oninput=contarEfectivo);
+  const neg=!cierre&&esp.Efectivo<0;$('#caja-neg').hidden=!neg;
+  if(neg)$('#caja-neg').innerHTML=`⚠ El sistema espera ${soles(esp.Efectivo)} en efectivo, y eso no puede ser. Revisa si algún gasto de hoy se marcó «Pagado con Efectivo» cuando fue con Yape, Plin o transferencia${st.rol==='duena'?' (puedes anularlo en Inicio › Ver los movimientos de hoy)':' y avisa a la dueña'}.`;
   if(cierre)$('#cuadre-res').innerHTML='';else calcCaja();}
 function contarEfectivo(){let t=0;document.querySelectorAll('#contar input').forEach(i=>{const n=parseInt(i.value,10);if(n>0)t+=n*(+i.dataset.v);});t=+t.toFixed(2);
   $('#dn-total').textContent='Suma: '+soles(t);$('#c-Efectivo').value=t?t.toFixed(2).replace('.',','):'';calcCaja();}
@@ -973,10 +1003,10 @@ $('#restablecer').onclick=()=>{if(!confirm('¿Borrar lo que registraste y volver
   guardarActivo=false;localStorage.removeItem(CLAVE_DATOS);sessionStorage.removeItem(CLAVE_SESION);location.reload();};
 /* Mantener la sesión al recargar (solo en esta pestaña; se borra al salir o al cerrarla) */
 const CLAVE_SESION='sencillo-sesion';
-$('#f-login').addEventListener('submit',()=>{try{sessionStorage.setItem(CLAVE_SESION,st.rol);}catch(e){}});
+$('#f-login').addEventListener('submit',()=>{if(!st.rol)return;try{sessionStorage.setItem(CLAVE_SESION,st.rol);}catch(e){}});
 $('#salir').addEventListener('click',()=>sessionStorage.removeItem(CLAVE_SESION));
 (function reanudar(){const r=sessionStorage.getItem(CLAVE_SESION);if(!r||!['duena','cajera'].includes(r))return;
-  const h=location.hash;$('#usuario').value=r;$('#f-login').requestSubmit();if(h&&h!=='#inicio')location.hash=h;})();
+  const h=location.hash;$('#usuario').value=r;st.reanudando=true;$('#f-login').requestSubmit();st.reanudando=false;if(h&&h!=='#inicio')location.hash=h;})();
 </script>
 </body>
 </html>
