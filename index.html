@@ -197,7 +197,8 @@ body.alto-contraste .burbuja.yo{background:#FFD54F;color:#000;}
           <p id="ayuda-usuario" class="ayuda mt-1 mb-0">La cajera solo registra ventas, pedidos y el cierre de caja.</p></div>
         <div class="mb-4"><label for="clave" class="form-label">Contraseña</label><input id="clave" type="password" class="form-control" value="demo1234" autocomplete="current-password"></div>
         <button class="btn btn-cc w-100" type="submit">Entrar</button>
-        <p class="ayuda mt-3 mb-0">Prototipo de demostración con datos de ejemplo.</p>
+        <p class="ayuda mt-3 mb-0">Prototipo de demostración con datos de ejemplo. Lo que registres se guarda en este navegador.</p>
+        <p class="ayuda mt-1 mb-0"><button type="button" class="btn-link-cc" id="restablecer">Volver a los datos de ejemplo</button></p>
       </form>
     </div>
   </div>
@@ -343,18 +344,19 @@ body.alto-contraste .burbuja.yo{background:#FFD54F;color:#000;}
       <div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-3">
         <div><p class="eyebrow">Próximos 30 días</p><h1 id="t-alc" class="h3 mb-1">Agenda de pagos</h1>
         <p class="ayuda mb-0" id="alc-base"></p></div>
-        <button class="btn btn-suave" id="alc-leer">🔊 Escuchar</button>
+        <div class="d-flex flex-wrap gap-2"><button class="btn btn-cc" id="alc-agregar">＋ Agregar pago</button><button class="btn btn-suave" id="alc-leer">🔊 Escuchar</button></div>
       </div>
       <div id="alc-resumen" class="mb-3" aria-live="polite"></div>
       <div class="card-cc mb-4">
         <h2 class="h5 mb-1">Tus pagos</h2>
         <ol class="list-unstyled mb-0" id="alc-lista"></ol>
-        <details class="mas mt-3" id="alc-nuevo"><summary><span>Agregar un pago</span></summary>
+        <details class="mas mt-3" id="alc-nuevo"><summary><span id="pg-titulo">Agregar un pago</span></summary>
           <form id="f-pago" class="row g-3 mt-1" novalidate>
-            <div class="col-12 col-md-5"><label for="pg-n" class="form-label">¿Qué vas a pagar?</label><input id="pg-n" class="form-control" placeholder="Ej.: Proveedor de bebidas"></div>
-            <div class="col-6 col-md-3"><label for="pg-m" class="form-label">Monto (S/)</label><input id="pg-m" class="form-control" inputmode="decimal" placeholder="0,00"></div>
-            <div class="col-6 col-md-4"><label for="pg-f" class="form-label">¿Cuándo?</label><input id="pg-f" type="date" class="form-control"></div>
-            <div class="col-12"><button class="btn btn-cc px-4">Agregar pago</button></div>
+            <div class="col-12 col-md-5"><label for="pg-n" class="form-label">¿Qué vas a pagar?</label><input id="pg-n" class="form-control" placeholder="Ej.: Proveedor de bebidas" aria-describedby="pg-err"></div>
+            <div class="col-6 col-md-3"><label for="pg-m" class="form-label">Monto (S/)</label><input id="pg-m" class="form-control" inputmode="decimal" placeholder="0,00" aria-describedby="pg-err"></div>
+            <div class="col-6 col-md-4"><label for="pg-f" class="form-label">¿Cuándo?</label><input id="pg-f" type="date" class="form-control" aria-describedby="pg-err"></div>
+            <div class="col-12"><p id="pg-err" class="egreso fw-bold mb-2" role="alert" hidden></p>
+              <div class="d-flex flex-wrap gap-2"><button class="btn btn-cc px-4" type="submit" id="pg-guardar">Agregar pago</button><button class="btn btn-suave px-4" type="button" id="pg-cancelar" hidden>Cancelar</button></div></div>
           </form>
         </details>
       </div>
@@ -447,7 +449,11 @@ const soles=n=>new Intl.NumberFormat('es-PE',{style:'currency',currency:'PEN',mi
 const fechaLarga=d=>new Intl.DateTimeFormat('es-PE',{weekday:'long',day:'numeric',month:'long'}).format(d);
 const iso=d=>d.toISOString().slice(0,10);
 const ddmm=s=>s.split('-').reverse().join('/');
-const parseMonto=t=>{if(!t)return NaN;t=String(t).replace(/s\/|\s/gi,'').replace(',','.');return Number(t);};
+/* Acepta 25,50 · 25.50 · 1,200 · 1,200.50 · 1.200,50: el último separador es decimal solo si le siguen 1 o 2 cifras */
+const parseMonto=t=>{if(t==null)return NaN;t=String(t).replace(/s\/|\s/gi,'');if(!/^\d[\d.,]*$/.test(t))return NaN;
+  const i=Math.max(t.lastIndexOf(','),t.lastIndexOf('.')),dec=i>-1&&t.length-i-1<=2?i:-1;
+  const ent=(dec>-1?t.slice(0,dec):t).replace(/[.,]/g,''),fr=dec>-1?t.slice(dec+1):'';return Number(ent+(fr?'.'+fr:''));};
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const pct=v=>isFinite(v)?new Intl.NumberFormat('es-PE',{maximumFractionDigits:1}).format(v)+' %':'—';
 const $=s=>document.querySelector(s);
 const ICON={
@@ -672,18 +678,19 @@ function proyeccion(){const hoy=iso(HOY),mes=st.movs.filter(m=>m.fecha.slice(0,7
   const P=st.pagos.filter(p=>p.f>hoy).sort((a,b)=>a.f.localeCompare(b.f));let acum=0;
   const R=P.map(p=>{acum+=p.m;const d=diasEntre(hoy,p.f),saldo=disp+prom*d-acum;
     const est=saldo<0?'falta':saldo<COLCHON?'justo':'ok';const falta=Math.max(0,-saldo);
-    const diario=falta>0?Math.ceil(falta/Math.max(1,d)/5)*5:0;return{...p,d,saldo,est,falta,diario};});
+    const diario=falta>0?Math.ceil(falta/Math.max(1,d)/5)*5:0;return{...p,i:st.pagos.indexOf(p),d,saldo,est,falta,diario};});
   const serie=[...Array(31)].map((_,d)=>{const f=iso(new Date(HOY.getTime()+d*864e5));return{f,v:disp+prom*d-P.filter(p=>p.f<=f).reduce((a,p)=>a+p.m,0)};});
   return{disp,prom,R,serie};}
 const EST_P={ok:['ok','✓ Alcanza'],justo:['info','≈ Alcanza justo'],falta:['mal','⚠ No alcanza']};
 function rAlcanza(){const{disp,prom,R,serie}=proyeccion();
   $('#alc-base').textContent=`Dinero disponible hoy: ${soles(disp)} · ganancia promedio: ${soles(prom)} al día (últimos 14 días).`;
   const F=R.filter(p=>p.est==='falta'),primero=F[0];
-  $('#alc-resumen').innerHTML=primero?`<div class="aviso card-cc" style="border-color:var(--cc-egreso)"><span class="ico ico-out" aria-hidden="true">⚠</span><div><p class="fw-bold egreso" style="font-size:1.15rem">Para «${primero.n}» del ${ddmm(primero.f).slice(0,5)} te faltarían ${soles(primero.falta)}.</p><p class="mb-0">Para cubrirlo, junta <b>${soles(primero.diario)} más cada día</b> hasta esa fecha (gastando menos o vendiendo más), o divide ese pago o muévelo para más adelante.</p></div></div>`
+  $('#alc-resumen').innerHTML=primero?`<div class="aviso card-cc" style="border-color:var(--cc-egreso)"><span class="ico ico-out" aria-hidden="true">⚠</span><div><p class="fw-bold egreso" style="font-size:1.15rem">Para «${esc(primero.n)}» del ${ddmm(primero.f).slice(0,5)} te faltarían ${soles(primero.falta)}.</p><p class="mb-0">Para cubrirlo, junta <b>${soles(primero.diario)} más cada día</b> hasta esa fecha (gastando menos o vendiendo más), o divide ese pago o muévelo para más adelante.</p></div></div>`
     :`<div class="aviso card-cc"><span class="ico ico-in" aria-hidden="true">✓</span><p class="fw-bold ingreso" style="font-size:1.15rem">Te alcanza para todos tus pagos de los próximos 30 días.</p></div>`;
-  $('#alc-lista').innerHTML=R.map(p=>{const[c,t]=EST_P[p.est];return `<li class="fila-kpi"><div class="d-flex align-items-center gap-3"><span class="text-center" style="min-width:56px"><b style="font-size:1.3rem;display:block;line-height:1">${p.f.slice(8)}</b><span class="ayuda">${new Intl.DateTimeFormat('es-PE',{month:'short'}).format(new Date(p.f+'T12:00'))}</span></span>
-    <div><p class="fw-bold mb-0">${p.n}</p><p class="ayuda mb-0">${soles(p.m)} · en ${p.d} días${p.est==='falta'?` · <span class="egreso fw-bold">faltarían ${soles(p.falta)}</span>`:p.est==='justo'?' · te quedaría muy poco':` · te quedarían ${soles(p.saldo)}`}</p></div></div>
-    <span class="estado ${c}">${t}</span></li>`;}).join('');
+  $('#alc-lista').innerHTML=R.length?R.map(p=>{const[c,t]=EST_P[p.est],n=esc(p.n);return `<li class="fila-kpi"><div class="d-flex align-items-center gap-3"><span class="text-center" style="min-width:56px"><b style="font-size:1.3rem;display:block;line-height:1">${p.f.slice(8)}</b><span class="ayuda">${new Intl.DateTimeFormat('es-PE',{month:'short'}).format(new Date(p.f+'T12:00'))}</span></span>
+    <div><p class="fw-bold mb-0">${n}</p><p class="ayuda mb-0">${soles(p.m)} · en ${p.d} días${p.est==='falta'?` · <span class="egreso fw-bold">faltarían ${soles(p.falta)}</span>`:p.est==='justo'?' · te quedaría muy poco':` · te quedarían ${soles(p.saldo)}`}</p>
+    <div class="d-flex flex-wrap gap-2 mt-2"><button type="button" class="btn btn-suave btn-sm" data-acc="pagado" data-i="${p.i}" aria-label="Ya pagué ${n}">✓ Ya lo pagué</button><button type="button" class="btn btn-suave btn-sm" data-acc="editar" data-i="${p.i}" aria-label="Editar ${n}">Editar</button><button type="button" class="btn btn-suave btn-sm" data-acc="quitar" data-i="${p.i}" aria-label="Quitar ${n}">Quitar</button></div></div></div>
+    <span class="estado ${c}">${t}</span></li>`;}).join(''):'<li class="ayuda py-3">No tienes pagos programados. Usa «＋ Agregar pago» para anotar el próximo.</li>';
   graficoAlcanza(serie,R);
   $('#pg-f').value=$('#pg-f').value||iso(new Date(HOY.getTime()+7*864e5));}
 function graficoAlcanza(S,R){const W=760,H=230,pad=52,vals=S.map(s=>s.v),mx=Math.max(...vals,0)*1.1,mn=Math.min(...vals,0)*1.15,y=v=>16+(mx-v)/(mx-mn)*(H-46),x=i=>pad+i*(W-pad-12)/30;
@@ -698,9 +705,32 @@ function graficoAlcanza(S,R){const W=760,H=230,pad=52,vals=S.map(s=>s.v),mx=Math
   $('#alc-tabla').innerHTML='<table class="table table-sm mt-2"><thead><tr><th scope="col">Pago</th><th scope="col">Fecha</th><th scope="col" class="text-end">Monto</th><th scope="col" class="text-end">Te quedaría</th></tr></thead><tbody>'+R.map(p=>`<tr><td>${p.n}</td><td>${ddmm(p.f)}</td><td class="text-end">${soles(p.m)}</td><td class="text-end fw-bold ${p.saldo<0?'egreso':''}">${soles(p.saldo)}</td></tr>`).join('')+'</tbody></table>';}
 $('#alc-tabla-btn').onclick=e=>{const t=$('#alc-tabla'),v=t.hidden;t.hidden=!v;$('#alc-graf').hidden=v;e.target.textContent=v?'Ver como gráfico':'Ver como tabla';};
 $('#alc-leer').onclick=()=>{const{R}=proyeccion(),F=R.filter(p=>p.est==='falta');hablar(F.length?`Atención. Para ${F[0].n} del ${+F[0].f.slice(8)} te faltarían ${enSoles(F[0].falta)}. Para cubrirlo, junta ${enSoles(F[0].diario)} más cada día, o divide o mueve ese pago.`:'Te alcanza para todos tus pagos de los próximos treinta días.');};
-$('#f-pago').addEventListener('submit',e=>{e.preventDefault();const m=parseMonto($('#pg-m').value),n=$('#pg-n').value.trim(),f=$('#pg-f').value;
-  if(!n||!(m>0)||!f||f<=iso(HOY)){avisar('⚠ Escribe qué vas a pagar, un monto mayor que cero y una fecha futura.');return;}
-  st.pagos.push({n,m:+m.toFixed(2),f});e.target.reset();rAlcanza();avisar('✔ Pago agregado. La proyección se actualizó.');});
+let pagoEditando=null;
+const fechaPagoSugerida=()=>iso(new Date(HOY.getTime()+7*864e5));
+function abrirFormPago(){const d=$('#alc-nuevo');d.open=true;d.scrollIntoView({block:'center',behavior:'smooth'});$('#pg-n').focus();}
+function limpiarFormPago(){pagoEditando=null;$('#f-pago').reset();$('#pg-f').value=fechaPagoSugerida();$('#pg-err').hidden=true;
+  ['#pg-n','#pg-m','#pg-f'].forEach(s=>$(s).removeAttribute('aria-invalid'));
+  $('#pg-titulo').textContent='Agregar un pago';$('#pg-guardar').textContent='Agregar pago';$('#pg-cancelar').hidden=true;}
+$('#alc-agregar').onclick=()=>{limpiarFormPago();abrirFormPago();};
+$('#pg-cancelar').onclick=()=>{limpiarFormPago();$('#alc-nuevo').open=false;$('#alc-agregar').focus();};
+$('#f-pago').addEventListener('submit',e=>{e.preventDefault();const n=$('#pg-n').value.trim(),m=parseMonto($('#pg-m').value),f=$('#pg-f').value;
+  const err=!n?['#pg-n','Escribe qué vas a pagar, por ejemplo «Proveedor de bebidas».']
+    :!(m>0)?['#pg-m','Escribe el monto con números, por ejemplo 350 o 1,200.50.']
+    :!f?['#pg-f','Elige la fecha del pago.']
+    :f<=iso(HOY)?['#pg-f',`Elige una fecha después de hoy (${ddmm(iso(HOY))}).`]:null;
+  ['#pg-n','#pg-m','#pg-f'].forEach(s=>$(s).setAttribute('aria-invalid',!!err&&err[0]===s));
+  if(err){$('#pg-err').hidden=false;$('#pg-err').textContent='⚠ '+err[1];$(err[0]).focus();return;}
+  const p={n,m:+m.toFixed(2),f},editado=pagoEditando!==null&&st.pagos[pagoEditando];
+  if(editado)st.pagos[pagoEditando]=p;else st.pagos.push(p);
+  limpiarFormPago();$('#alc-nuevo').open=false;rAlcanza();
+  avisar(editado?`✔ «${n}» actualizado. La proyección se actualizó.`:`✔ «${n}» agregado para el ${ddmm(f)}. La proyección se actualizó.`);});
+$('#alc-lista').addEventListener('click',e=>{const b=e.target.closest('button[data-acc]');if(!b)return;const i=+b.dataset.i,p=st.pagos[i];if(!p)return;
+  if(b.dataset.acc==='editar'){limpiarFormPago();pagoEditando=i;$('#pg-n').value=p.n;$('#pg-m').value=p.m.toFixed(2);$('#pg-f').value=p.f;
+    $('#pg-titulo').textContent='Editar «'+p.n+'»';$('#pg-guardar').textContent='Guardar cambios';$('#pg-cancelar').hidden=false;abrirFormPago();return;}
+  if(b.dataset.acc==='quitar'&&!confirm(`¿Quitar «${p.n}» de tu agenda?`))return;
+  if(b.dataset.acc==='pagado')add({fecha:iso(HOY),hora:HOY.toTimeString().slice(0,5),tipo:'egreso',concepto:p.n,monto:p.m,medio:'Transferencia',canal:'—',usuario:'Edith'});
+  st.pagos.splice(i,1);limpiarFormPago();rAlcanza();$('#alc-agregar').focus();
+  avisar(b.dataset.acc==='pagado'?`✔ «${p.n}» pagado: se registró como gasto de hoy.`:`«${p.n}» se quitó de tu agenda.`);});
 
 /* ===== Asistente «Pregúntale a Sencillito» (RF-26) ===== */
 const norm=t=>t.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/(\d)[.,](\d)/g,'$1#$2').replace(/[¿?¡!.,]/g,' ').replace(/#/g,'.').replace(/\s+/g,' ').trim();
@@ -792,6 +822,21 @@ $('#a-contraste').onclick=e=>{const on=document.body.classList.toggle('alto-cont
 $('#a-simple').onclick=e=>{const on=document.body.classList.toggle('modo-simple');e.currentTarget.setAttribute('aria-pressed',on);if(on&&st.escala<1.15){st.escala=1.15;document.documentElement.style.setProperty('--cc-escala',1.15);}avisar(on?'Modo simple: solo lo esencial y letra más grande.':'Modo simple desactivado.');};
 $('#a-leer').onclick=leerHoy;$('#h-leer').onclick=leerHoy;
 document.addEventListener('keydown',e=>{if(!st.rol||!e.altKey)return;const k={v:'#venta',g:'#gasto',p:'#delivery'}[e.key.toLowerCase()];if(k){e.preventDefault();location.hash=k;}});
+
+/* ===== Guardar los datos en este navegador (localStorage) ===== */
+const CLAVE_DATOS='sencillo-datos-v1';let guardarActivo=true;
+const reponer=(a,b)=>{a.length=0;b.forEach(x=>a.push(x));};
+(function cargar(){try{const d=JSON.parse(localStorage.getItem(CLAVE_DATOS)||'null');
+  if(!d||d.v!==1||!Array.isArray(d.movs)||!Array.isArray(d.pagos))return;
+  reponer(st.movs,d.movs);st.cierres=Array.isArray(d.cierres)?d.cierres:[];reponer(st.pagos,d.pagos);
+  st.id=Math.max(d.id||0,...st.movs.map(m=>(m.id||0)+1));}
+  catch(e){localStorage.removeItem(CLAVE_DATOS);}})();
+function guardar(){if(!guardarActivo)return;
+  try{localStorage.setItem(CLAVE_DATOS,JSON.stringify({v:1,movs:st.movs,cierres:st.cierres,pagos:st.pagos,id:st.id}));}catch(e){}}
+['submit','click','change'].forEach(t=>document.addEventListener(t,()=>setTimeout(guardar,0)));
+addEventListener('pagehide',guardar);
+$('#restablecer').onclick=()=>{if(!confirm('¿Borrar lo que registraste y volver a los datos de ejemplo?'))return;
+  guardarActivo=false;localStorage.removeItem(CLAVE_DATOS);location.reload();};
 </script>
 </body>
 </html>
