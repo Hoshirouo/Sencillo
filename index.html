@@ -536,24 +536,56 @@ function pedido(app,monto,hora,fecha,usuario){const h=fecha||iso(HOY),com=+(mont
   const m=add({fecha:h,hora,tipo:'ingreso',concepto:'Pedido '+num,monto,medio:app==='WhatsApp'?'Yape':'App',canal:app,usuario:usuario||'Cajera',pedido:num,comp:siguiente(SERIE.Boleta,'comp'),compTipo:'Boleta'});
   if(com>0)add({fecha:h,hora,tipo:'egreso',concepto:'Comisión '+app,monto:com,medio:'Descuento app',canal:app,usuario:'Sistema',auto:true,ref:num});
   return m;}
+/* Datos de ejemplo: 5 semanas de un minimarket de barrio (del 2/10 al 5/11) y el día de hoy hasta las 18:30.
+   Siempre salen iguales (semilla fija). Supuestos: 34 a 60 ventas al día con ticket de S/ 1.50 a S/ 110,
+   la mercadería cuesta cerca de dos tercios de lo vendido, y los pagos fijos caen en las mismas fechas que la Agenda de pagos
+   (sueldos el 15 y el último día del mes, alquiler el 5, luz y agua el 6, internet el 10). */
 (function semilla(){
-  for(let i=35;i>=1;i--){const d=new Date(HOY);d.setDate(d.getDate()-i);const f=iso(d),dia=d.getDate(),finde=[0,6].includes(d.getDay());
-    const n=26+Math.floor(rnd()*12)+(finde?8:0);
-    for(let k=0;k<n;k++){const r=rnd(),medio=r<.52?'Efectivo':r<.80?'Yape':r<.90?'Plin':'Tarjeta';
-      add({fecha:f,hora:hhmm(),tipo:'ingreso',concepto:'Venta',monto:+(4+Math.pow(rnd(),2)*70).toFixed(2),medio,canal:'Tienda',usuario:'Cajera',registrado:rnd()<.025?sigDia(f):f});}
-    const nd=Math.floor(rnd()*3)+(finde?1:0);
-    for(let k=0;k<nd;k++){const r=rnd(),app=r<.45?'Rappi':r<.75?'PedidosYa':'WhatsApp';pedido(app,+(38+rnd()*70).toFixed(2),hhmm(),f);}
-    if(i%2===0)add({fecha:f,hora:'10:00',tipo:'egreso',concepto:'Compra de mercadería',monto:Math.round(950+rnd()*400),medio:'Efectivo',canal:'—',usuario:'Edith',registrado:rnd()<.25?sigDia(f):f});
-    if(dia===1||dia===16)add({fecha:f,hora:'19:00',tipo:'egreso',concepto:'Sueldos',monto:1700,medio:'Transferencia',canal:'—',usuario:'Edith'});
-    if(dia===5)add({fecha:f,hora:'11:00',tipo:'egreso',concepto:'Alquiler',monto:1200,medio:'Transferencia',canal:'—',usuario:'Edith'});
-    if(dia===8)add({fecha:f,hora:'11:30',tipo:'egreso',concepto:'Luz / agua / internet',monto:210,medio:'Yape',canal:'—',usuario:'Edith'});
-    add({fecha:f,hora:'13:00',tipo:'egreso',concepto:'Gastos varios',monto:Math.round(15+rnd()*40),medio:'Efectivo',canal:'—',usuario:'Edith'});
-    st.cierres.push({fecha:f,diferencia:i===3?-12.4:i===9?-7.8:+((rnd()-.6)*6).toFixed(2)});}
+  const r1=x=>Math.round(x*10)/10, r2=x=>Math.round(x*100)/100, entre=(a,b)=>a+rnd()*(b-a);
+  const hora=(a,b)=>{const h=entre(a,b),hh=Math.floor(h);return String(hh).padStart(2,'0')+':'+String(Math.floor((h-hh)*60)).padStart(2,'0');};
+  const horaVenta=()=>{const r=rnd();return r<.22?hora(7,10):r<.55?hora(10,16):hora(16,22);};   // más ventas temprano y al salir del trabajo
+  const ticket=()=>{const r=rnd();return r1(r<.55?entre(1.5,12):r<.9?entre(12,40):entre(40,110));};
+  const op=()=>String(Math.floor(10000000+rnd()*89999999));
+  const egr=(f,hr,concepto,monto,medio,extra)=>add({fecha:f,hora:hr,tipo:'egreso',concepto,monto,medio,canal:'—',usuario:'Edith',...extra});
+  const ultimoDia=d=>{const n=new Date(d);n.setDate(n.getDate()+1);return n.getDate()===1;};
+  const DIF={'2026-10-28':-7.8,'2026-11-03':-12.4,'2026-11-05':-3.32};   // días que el informe usa como ejemplo
+  const APPS=[['Rappi',.45],['PedidosYa',.75],['DiDi Food',.85],['WhatsApp',1]];
+  const ventasDia=[];
+  for(let i=35;i>=1;i--){const d=new Date(HOY);d.setDate(d.getDate()-i);const f=iso(d),dia=d.getDate(),ds=d.getDay();
+    let total=0;
+    // Ventas en tienda (sábado y domingo se vende más)
+    const n=(ds===6?48:ds===0?44:34)+Math.floor(rnd()*13);
+    for(let k=0;k<n;k++){const m=ticket(),r=rnd(),medio=m>=15&&r<.12?'Tarjeta':r<.55?'Efectivo':r<.88?'Yape':'Plin';total+=m;
+      add({fecha:f,hora:horaVenta(),tipo:'ingreso',concepto:'Venta',monto:m,medio,op:medio==='Yape'||medio==='Plin'?op():undefined,canal:'Tienda',usuario:'Cajera',registrado:rnd()<.02?sigDia(f):f});}
+    // Pedidos de apps de reparto: de 0 a 3, más los viernes y fines de semana
+    const nd=Math.floor(rnd()*2.2)+(ds===5||ds===6||ds===0?1:0)+(i<=6&&i%2===0?1:0);
+    for(let k=0;k<nd;k++){const r=rnd(),app=i<=6&&i%2===0&&k===0?'Rappi':APPS.find(([,p])=>r<p)[0],m=r1(entre(32,95));total+=m;pedido(app,m,hora(12,22),f);}
+    ventasDia.push(total);const sem=ventasDia.slice(-7).reduce((a,v)=>a+v,0)*7/Math.min(7,ventasDia.length);
+    // Mercadería: pan cada mañana, mayorista los lunes, bebidas los miércoles y abarrotes y limpieza los viernes
+    egr(f,'06:40','Pan del día',r1(entre(55,80)),'Efectivo');
+    if(ds===1)egr(f,'09:30','Compra de mercadería (mayorista)',r2(sem*entre(.40,.43)),'Transferencia',{registrado:rnd()<.2?sigDia(f):f});
+    if(ds===3)egr(f,'11:00','Proveedor de bebidas',r2(sem*entre(.10,.115)),'Transferencia');
+    if(ds===5)egr(f,'11:30','Proveedor de abarrotes y limpieza',r2(sem*entre(.045,.06)),'Transferencia');
+    // Gastos pequeños del día
+    if(rnd()<.4){const[c,a,b]=[['Bolsas',18,35],['Movilidad',8,20],['Útiles de limpieza',12,25]][Math.floor(rnd()*3)];egr(f,hora(12,19),c,r1(entre(a,b)),'Efectivo');}
+    if(dia===20)egr(f,'10:15','Gas (balón)',56,'Efectivo');
+    // Pagos fijos, en las mismas fechas que la Agenda de pagos
+    if(dia===15||ultimoDia(d))egr(f,'20:00','Sueldos',1700,'Transferencia');
+    if(dia===5)egr(f,'11:00','Alquiler',1200,'Transferencia');
+    if(dia===6)egr(f,'15:30','Luz / agua / internet',102.4,'Yape');
+    if(dia===10)egr(f,'09:00','Luz / agua / internet',120,'Transferencia');
+    st.cierres.push({fecha:f,diferencia:DIF[f]??+((rnd()-.55)*4).toFixed(2)});}
+  // Hoy, viernes 6/11, hasta las 18:30
   const h=iso(HOY);
-  [['08:12','Pan y leche',38.5,'Efectivo'],['09:40','Abarrotes varios',126.8,'Yape','01928374'],['11:05','Bebidas',54,'Plin','55120934'],['13:22','Abarrotes varios',212.4,'Tarjeta','884210'],['16:47','Limpieza',67.9,'Efectivo'],['17:55','Abarrotes varios',148.2,'Yape','01930455']]
-   .forEach(([hr,c,m,me,op])=>add({fecha:h,hora:hr,tipo:'ingreso',concepto:c,monto:m,medio:me,op,canal:'Tienda',usuario:'Cajera'}));
-  add({fecha:h,hora:'10:00',tipo:'egreso',concepto:'Compra de mercadería',monto:320,medio:'Efectivo',canal:'—',usuario:'Edith'});
-  add({fecha:h,hora:'15:30',tipo:'egreso',concepto:'Luz / agua / internet',monto:95,medio:'Yape',canal:'—',usuario:'Edith'});
+  [['07:15','Pan',4.5,'Efectivo'],['07:40','Pan y leche',9.8,'Efectivo'],['08:12','Pan, leche y huevos',16.5,'Efectivo'],['09:05','Gaseosa',3.5,'Efectivo'],
+   ['09:40','Arroz y aceite',46.8,'Yape'],['10:30','Abarrotes',22.4,'Efectivo'],['11:05','Bebidas',21.5,'Plin'],['11:25','Abarrotes',38.2,'Yape'],
+   ['12:10','Golosinas',2.6,'Efectivo'],['12:50','Bebidas',24,'Yape'],['13:22','Abarrotes',131.6,'Tarjeta'],['13:45','Detergente y lejía',18.9,'Efectivo'],
+   ['14:35','Abarrotes',61.5,'Yape'],['15:10','Galletas y yogurt',14.3,'Plin'],['16:05','Snacks',12.3,'Yape'],['16:47','Pan y mantequilla',12.7,'Efectivo'],
+   ['17:20','Bebidas',15.5,'Efectivo'],['17:40','Abarrotes y limpieza',80.8,'Tarjeta'],['17:55','Abarrotes',92.2,'Yape'],['18:15','Gaseosa y pan',18.2,'Plin']]
+   .forEach(([hr,c,m,me])=>add({fecha:h,hora:hr,tipo:'ingreso',concepto:c,monto:m,medio:me,op:me==='Yape'||me==='Plin'?op():undefined,canal:'Tienda',usuario:'Cajera'}));
+  egr(h,'06:40','Pan del día',68,'Efectivo');
+  egr(h,'10:00','Compra de mercadería',252,'Efectivo');
+  egr(h,'15:30','Luz / agua / internet',95,'Yape');
   pedido('Rappi',86.5,'14:10');pedido('PedidosYa',59.9,'18:05');pedido('WhatsApp',45,'18:20');
 })();
 const delDia=f=>st.movs.filter(m=>m.fecha===f);
@@ -838,6 +870,24 @@ function proyeccion(){const hoy=iso(HOY),mes=st.movs.filter(m=>m.fecha.slice(0,7
     const diario=falta>0?Math.ceil(falta/Math.max(1,d)/5)*5:0;return{...p,i:st.pagos.indexOf(p),d,saldo,est,falta,diario};});
   const serie=[...Array(31)].map((_,d)=>{const f=iso(new Date(HOY.getTime()+d*864e5));return{f,v:disp+prom*d-P.filter(p=>p.f<=f).reduce((a,p)=>a+p.m,0)};});
   return{disp,prom,R,serie};}
+/* Ajuste final de los datos de ejemplo para que la demo coincida con el informe y la presentación:
+   Rappi esta semana deja S/ 372.68 y a la compra navideña del 20/11 le faltan S/ 205.94. */
+(function ajustarDemo(){
+  const r2=x=>Math.round(x*100)/100,com=m=>st.movs.find(c=>c.auto&&c.ref===m.pedido);
+  const ini=iso(new Date(HOY.getTime()-6*864e5)),R=st.movs.filter(m=>m.canal==='Rappi'&&m.pedido&&m.fecha>=ini);
+  const S=R.filter(m=>m.fecha<iso(HOY)),aj=S[S.length-1],neto=m=>m.monto-(com(m)?.monto||0);
+  if(aj){const k=(372.68-R.filter(m=>!S.includes(m)).reduce((a,m)=>a+neto(m),0))/S.reduce((a,m)=>a+neto(m),0);   // reparte el ajuste entre los pedidos
+    S.forEach(m=>{m.monto=Math.round(m.monto*k*10)/10;com(m).monto=r2(m.monto*.2);});
+    const resto=372.68-R.filter(m=>m!==aj).reduce((a,m)=>a+neto(m),0);
+    let b=r2(resto/.8);for(const d of [0,.01,-.01,.02,-.02])if(Math.abs(r2(b+d)-r2(r2(b+d)*.2)-resto)<.001){b=r2(b+d);break;}
+    aj.monto=b;com(aj).monto=r2(b*.2);}
+  const meta=120+1700+3600-205.94,dif=()=>{const{disp,prom}=proyeccion();return r2(disp+prom*14-meta);};
+  const may=st.movs.find(m=>m.fecha==='2026-11-02'&&m.concepto==='Compra de mercadería (mayorista)');
+  // Cuentan en el dinero de hoy y en el promedio de 14 días. Si falta dinero, es un pedido grande por Todos los Santos (1/11).
+  if(may){const d0=dif();if(d0>0)may.monto=r2(may.monto+d0/2);
+    else add({fecha:'2026-11-01',hora:'10:20',tipo:'ingreso',concepto:'Pedido para reunión (Todos los Santos)',monto:Math.round(-d0/2*10)/10,medio:'Yape',op:'40918273',canal:'Tienda',usuario:'Edith'});
+    const pan=st.movs.find(m=>m.fecha==='2026-10-30'&&m.concepto==='Pan del día');if(pan)pan.monto=r2(pan.monto+dif());}
+})();
 const EST_P={ok:['ok','✓ Alcanza'],justo:['info','≈ Alcanza justo'],falta:['mal','⚠ No alcanza']};
 function rAlcanza(){const{disp,prom,R,serie}=proyeccion();
   $('#alc-base').textContent=`Dinero disponible hoy: ${soles(disp)} · ganancia promedio: ${soles(prom)} al día (últimos 14 días).`;
