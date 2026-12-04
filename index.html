@@ -653,7 +653,9 @@ function apartados(){const mes=st.movs.filter(m=>m.fecha.slice(0,7)===iso(HOY).s
 function rVenta(){if($('#medios').children.length)return;
   $('#medios').innerHTML=MEDIOS.map(([m,e],i)=>`<div class="col-6 col-sm-3 opcion"><input type="radio" name="medio" id="m-${i}" value="${m}" ${i===0?'checked':''}><label for="m-${i}"><span aria-hidden="true" style="font-size:1.3rem">${e}</span>${m}</label></div>`).join('');
   document.querySelectorAll('[name=medio]').forEach(r=>r.onchange=()=>{$('#op-wrap').hidden=r.value==='Efectivo';});}
-function validar(inp,err){const v=parseMonto(inp.value),msg=isNaN(v)?'Escribe el monto con números, por ejemplo 25,50.':v<=0?'El monto debe ser mayor que cero.':'';
+/* Tope por registro: evita montos imposibles para un minimarket (p. ej. un cero de más) */
+const MONTO_MAX=50000,TXT_MAX='El monto no puede pasar de S/ 50,000. Revisa si escribiste un cero de más.';
+function validar(inp,err){const v=parseMonto(inp.value),msg=isNaN(v)?'Escribe el monto con números, por ejemplo 25,50.':v<=0?'El monto debe ser mayor que cero.':v>MONTO_MAX?TXT_MAX:'';
   const e=$(err);e.hidden=!msg;e.textContent=msg?'⚠ '+msg:'';inp.setAttribute('aria-invalid',!!msg);if(msg)inp.focus();return msg?null:+v.toFixed(2);}
 $('#f-venta').addEventListener('submit',e=>{e.preventDefault();const v=validar($('#v-monto'),'#v-monto-err');if(v===null)return;
   const medio=document.querySelector('[name=medio]:checked').value,compTipo=$('#v-comp').value,comp=siguiente(SERIE[compTipo],'comp');
@@ -689,7 +691,7 @@ function neto(){const app=document.querySelector('[name=app]:checked')?.value||'
 function lista(){const hoy=delDia(iso(HOY)),P=hoy.filter(m=>m.pedido);$('#n-ped').textContent=P.length;
   $('#lista-pedidos').innerHTML=P.map(p=>{const c=hoy.find(x=>x.auto&&x.ref===p.pedido)?.monto||0;return `<tr><td><span class="fw-bold delivery">${p.canal}</span><br><span class="ayuda">${esc(p.pedido)}</span></td><td class="text-end">${soles(p.monto)}</td><td class="text-end egreso">${c?'− '+soles(c):'—'}</td><td class="text-end fw-bold">${soles(p.monto-c)}</td>
     <td>${p.comp?`<button type="button" class="btn btn-suave btn-sm" data-boleta="${p.id}" aria-label="Ver boleta ${p.comp}">Boleta</button>`:''}</td></tr>`;}).join('');}
-$('#f-delivery').addEventListener('submit',e=>{e.preventDefault();const m=parseMonto($('#d-monto').value);if(!(m>0)){avisar('⚠ Escribe el monto del pedido con números, por ejemplo 45,90.');$('#d-monto').setAttribute('aria-invalid',true);$('#d-monto').focus();return;}
+$('#f-delivery').addEventListener('submit',e=>{e.preventDefault();const m=parseMonto($('#d-monto').value);if(!(m>0)||m>MONTO_MAX){avisar(m>MONTO_MAX?'⚠ '+TXT_MAX:'⚠ Escribe el monto del pedido con números, por ejemplo 45,90.');$('#d-monto').setAttribute('aria-invalid',true);$('#d-monto').focus();return;}
   $('#d-monto').removeAttribute('aria-invalid');
   const app=document.querySelector('[name=app]:checked').value,p=pedido(app,+m.toFixed(2),ahora(),null,quien());
   $('#d-monto').value='';neto();lista();numeros();
@@ -871,6 +873,7 @@ $('#pg-cancelar').onclick=()=>{limpiarFormPago();$('#alc-nuevo').open=false;$('#
 $('#f-pago').addEventListener('submit',e=>{e.preventDefault();const n=$('#pg-n').value.trim(),m=parseMonto($('#pg-m').value),f=$('#pg-f').value;
   const err=!n?['#pg-n','Escribe qué vas a pagar, por ejemplo «Proveedor de bebidas».']
     :!(m>0)?['#pg-m','Escribe el monto con números, por ejemplo 350 o 1,200.50.']
+    :m>MONTO_MAX?['#pg-m',TXT_MAX]
     :!f?['#pg-f','Elige la fecha del pago.']
     :f<=iso(HOY)?['#pg-f',`Elige una fecha después de hoy (${ddmm(iso(HOY))}).`]:null;
   ['#pg-n','#pg-m','#pg-f'].forEach(s=>$(s).setAttribute('aria-invalid',!!err&&err[0]===s));
@@ -908,6 +911,7 @@ function responder(q){ let t=norm(q);
   // Acción: registrar venta
   const mVenta=t.match(/(registra|anota|vend[ieo]|venta)\D*?(\d+(?:[.,]\d{1,2})?)/);
   if(mVenta&&tiene(t,'registra','anota','venta de','vendi')){ const monto=+mVenta[2], medio=(MEDIOS.find(([m])=>t.includes(norm(m)))||['Efectivo'])[0];
+    if(!(monto>0)||monto>MONTO_MAX)return{txt:'No registré nada: '+TXT_MAX};
     return{txt:`¿Registro una venta de <b>${soles(monto)}</b> pagada con <b>${medio}</b>?`,voz:`¿Registro una venta de ${enSoles(monto)} pagada con ${medio}?`,
       acc:[['✓ Sí, registrar',()=>{add({fecha:iso(HOY),hora:new Date().toTimeString().slice(0,5),tipo:'ingreso',concepto:'Venta (asistente)',monto,medio,canal:'Tienda',usuario:duena?'Edith':'Cajera'});decir(`Listo, guardé la venta de ${soles(monto)} por ${medio}.`);if(document.querySelector('#s-inicio.activa'))rInicio();}],['Cancelar',()=>decir('Está bien, no registré nada.')]]};}
   // Medios de pago
