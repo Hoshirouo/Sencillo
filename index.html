@@ -883,9 +883,13 @@ $('#alc-lista').addEventListener('click',e=>{const b=e.target.closest('button[da
   if(b.dataset.acc==='editar'){limpiarFormPago();pagoEditando=i;$('#pg-n').value=p.n;$('#pg-m').value=p.m.toFixed(2);$('#pg-f').value=p.f;
     $('#pg-titulo').textContent='Editar «'+p.n+'»';$('#pg-guardar').textContent='Guardar cambios';$('#pg-cancelar').hidden=false;abrirFormPago();return;}
   if(b.dataset.acc==='quitar'&&!confirm(`¿Quitar «${p.n}» de tu agenda?`))return;
-  if(b.dataset.acc==='pagado')add({fecha:iso(HOY),hora:HOY.toTimeString().slice(0,5),tipo:'egreso',concepto:p.n,monto:p.m,medio:'Transferencia',canal:'—',usuario:'Edith'});
+  if(b.dataset.acc==='pagado'&&!confirm(`¿Ya pagaste «${p.n}» (${soles(p.m)})? Se registrará como gasto de hoy y bajará la ganancia de hoy en ${soles(p.m)}.`))return;
+  const m=b.dataset.acc==='pagado'?add({fecha:iso(HOY),hora:HOY.toTimeString().slice(0,5),tipo:'egreso',concepto:p.n,monto:p.m,medio:'Transferencia',canal:'—',usuario:'Edith'}):null;
   st.pagos.splice(i,1);limpiarFormPago();rAlcanza();$('#alc-agregar').focus();
-  avisar(b.dataset.acc==='pagado'?`✔ «${p.n}» pagado: se registró como gasto de hoy.`:`«${p.n}» se quitó de tu agenda.`);});
+  if(!m){avisar(`«${p.n}» se quitó de tu agenda.`);return;}
+  /* Deshacer: anula el gasto y devuelve el pago a la agenda */
+  avisarDeshacer(`✔ «${p.n}» pagado: se registró como gasto de hoy (${soles(p.m)}).`,m.id);
+  $('#toasts button').addEventListener('click',()=>{st.pagos.splice(Math.min(i,st.pagos.length),0,p);rAlcanza();});});
 
 /* ===== Asistente «Pregúntale a Sencillito» (RF-26) ===== */
 const norm=t=>t.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/(\d)[.,](\d)/g,'$1#$2').replace(/[¿?¡!.,]/g,' ').replace(/#/g,'.').replace(/\s+/g,' ').trim();
