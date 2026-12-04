@@ -184,7 +184,8 @@ body.alto-contraste .fab{background:#FFD54F;color:#000;}
 body.alto-contraste .asis-log{background:#000;}
 body.alto-contraste .burbuja.cc,body.alto-contraste .chip-q{background:#000;color:#fff;border:2px solid #fff;}
 body.alto-contraste .burbuja.yo{background:#FFD54F;color:#000;}
-@media (max-width:860px){.fab{bottom:5.6rem;right:1rem;padding:.75rem 1rem;} dialog.asis{width:100%;border-radius:0;} .toast-zone{left:1rem;right:1rem;bottom:10rem;max-width:none;}}
+/* En el celular el aviso va justo encima del menú inferior (no tapa el formulario) y Sencillito sube por encima del aviso */
+@media (max-width:860px){.fab{bottom:calc(5.6rem + var(--toasts-h,0px));right:1rem;padding:.75rem 1rem;transition:bottom .2s;} dialog.asis{width:100%;border-radius:0;} .toast-zone{left:1rem;right:1rem;bottom:5.2rem;max-width:none;}}
 /* En los formularios y en pantallas bajas, Sencillito se vuelve un botón redondo para no tapar «Cancelar» ni «Guardar» */
 body[data-pantalla=venta] .fab,body[data-pantalla=gasto] .fab,body[data-pantalla=delivery] .fab,body[data-pantalla=caja] .fab{padding:0;width:52px;justify-content:center;}
 body[data-pantalla=venta] .fab-txt,body[data-pantalla=gasto] .fab-txt,body[data-pantalla=delivery] .fab-txt,body[data-pantalla=caja] .fab-txt{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);}
@@ -586,14 +587,17 @@ $('#f-login').addEventListener('submit',e=>{e.preventDefault();
 $('#salir').onclick=()=>{st.rol=null;$('#asis-btn').hidden=true;$('#app').hidden=true;$('#s-login').classList.add('activa');};
 
 /* ===== Retroalimentación ===== */
-/* Un aviso a la vez: el nuevo reemplaza al anterior para que no se apilen y tapen la pantalla */
-function avisar(t){$('#toasts').replaceChildren();const d=document.createElement('div');d.className='cc-toast';d.textContent=t;$('#toasts').appendChild(d);setTimeout(()=>d.remove(),4500);}
+/* Un aviso a la vez: el nuevo reemplaza al anterior para que no se apilen y tapen la pantalla.
+   Excepción: un aviso con «Deshacer» se mantiene sus 10 s aunque llegue otro aviso, para no perder la opción de deshacer. */
+function avisar(t){$('#toasts').querySelectorAll('.cc-toast:not(.con-deshacer)').forEach(n=>n.remove());const d=document.createElement('div');d.className='cc-toast';d.textContent=t;$('#toasts').appendChild(d);setTimeout(()=>d.remove(),4500);}
 /* Aviso con «Deshacer» (10 s). Deshacer no borra: anula y deja constancia en el registro. */
-function avisarDeshacer(t,id){$('#toasts').replaceChildren();const d=document.createElement('div');d.className='cc-toast d-flex align-items-center gap-3';
+function avisarDeshacer(t,id){$('#toasts').replaceChildren();const d=document.createElement('div');d.className='cc-toast con-deshacer d-flex align-items-center gap-3';
   d.innerHTML='<span class="flex-fill"></span><button type="button" class="btn btn-light btn-sm fw-bold">Deshacer</button>';d.firstChild.textContent=t;
   d.querySelector('button').onclick=()=>{d.remove();const m=anular(id,'Deshecho al momento de registrar');
     if(m){avisar(`↩ Se deshizo: ${m.concepto} de ${soles(m.monto)}. Queda en el registro de anulaciones.`);refrescar();}};
   $('#toasts').appendChild(d);setTimeout(()=>d.remove(),10000);}
+/* Altura ocupada por los avisos: Sencillito se ubica encima en el celular */
+new MutationObserver(()=>document.documentElement.style.setProperty('--toasts-h',$('#toasts').offsetHeight+'px')).observe($('#toasts'),{childList:true});
 function refrescar(){const s=document.querySelector('#app .screen.activa');if(st.rol&&s)render(s.id.slice(2));}
 /* ===== Anular: nunca se borra; pasa al registro de anulaciones ===== */
 function anular(id,motivo){const m=st.movs.find(x=>x.id===id);if(!m)return null;
